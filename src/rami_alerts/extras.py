@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import math
 import re
 import xml.etree.ElementTree as ET
 from html import unescape
@@ -32,6 +33,9 @@ FEEDS = {
     "מעריב": "https://www.maariv.co.il/Rss/RssFeedsNadlan",
 }
 RELEVANT = re.compile(r"דירה בהנחה|מחיר למשתכן|מחיר מטרה|הגרלת ה?דירות|הגרלות ה?דירות")
+URL_IN_TITLE = re.compile(r"(?:https?://|www\.|t\.me/)\S+")
+TITLE_LIMIT = 200
+FEED_LIMIT = 10
 
 
 def town_key(name: str) -> str:
@@ -47,9 +51,10 @@ def _records(http: httpx.Client, resource: str) -> list[dict]:
 
 def _number(value: object) -> float:
     try:
-        return float(str(value).replace(",", ""))
+        number = float(str(value).replace(",", ""))
     except ValueError:
         return 0
+    return number if math.isfinite(number) else 0
 
 
 def parse_offer(row: dict) -> dict | None:
@@ -60,10 +65,10 @@ def parse_offer(row: dict) -> dict | None:
     identity = f"{town}|{row.get('MISPAR_MITHAM')}|{row.get('MISPAR_HAGRALA')}"
     return {
         "id": f"offer:{identity}",
-        "town": town,
+        "town": town[:60],
         "units": int(_number(row.get("MISPAR_DIROT"))) or None,
         "price_per_meter": _number(row.get("MECHIR_LEMETER")) or None,
-        "builder": str(row.get("SHEM_KABLAM") or "").strip(),
+        "builder": str(row.get("SHEM_KABLAM") or "").strip()[:80],
         "link": link if link.startswith(("https://", "http://")) else "",
     }
 
@@ -94,32 +99,37 @@ def town_stats(rows: list[dict]) -> dict[str, dict]:
 def parse_feed(source: str, content: bytes) -> list[dict]:
     items = []
     for node in ET.fromstring(content).iter("item"):
-        title = unescape((node.findtext("title") or "").strip())
+        # One line, no links of its own, short: the text comes from outside.
+        title = " ".join(unescape(node.findtext("title") or "").split())
+        title = URL_IN_TITLE.sub("", title).strip()[:TITLE_LIMIT]
         link = (node.findtext("link") or "").strip()
         if RELEVANT.search(title) and link.startswith(("https://", "http://")):
             items.append({"id": "news:" + hashlib.sha256(link.encode()).hexdigest()[:20],
                           "title": title, "link": link, "source": source})
-    return items
+    return items[:FEED_LIMIT]
 
 
 def collect_extras(db: Database, http: httpx.Client | None = None) -> None:
-    """Each source is independent: a failure keeps what was stored before."""
+    """Each source is independent: a failure keeps what was stored before.
+
+    Any error is caught on purpose: a malformed answer must not stop tender collection.
+    """
     http = http or httpx.Client(timeout=30, follow_redirects=True,
                                 headers={"User-Agent": "rami-alerts/0.1"})
     try:
         offers = [o for row in _records(http, NO_LOTTERY_RESOURCE) if (o := parse_offer(row))]
         db.replace_offers(offers)
-    except (httpx.HTTPError, ValueError, KeyError) as error:
+    except Exception as error:
         log.warning("apartments dataset failed: %s", type(error).__name__)
     try:
         if stats := town_stats(_records(http, HISTORY_RESOURCE)):
             db.set_meta("town_stats", stats)
-    except (httpx.HTTPError, ValueError, KeyError) as error:
+    except Exception as error:
         log.warning("lottery history failed: %s", type(error).__name__)
     for source, url in FEEDS.items():
         try:
             response = http.get(url)
             response.raise_for_status()
             db.add_news(parse_feed(source, response.content))
-        except (httpx.HTTPError, ET.ParseError) as error:
+        except Exception as error:
             log.warning("feed %s failed: %s", source, type(error).__name__)

@@ -17,6 +17,17 @@ def load_env(path: Path = Path(".env")) -> None:
             os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
 
 
+class HideToken(logging.Formatter):
+    """Removes the bot token from every log line, including tracebacks from the library."""
+
+    def __init__(self, token: str):
+        super().__init__("%(asctime)s %(levelname)s %(name)s: %(message)s")
+        self.token = token
+
+    def format(self, record: logging.LogRecord) -> str:
+        return super().format(record).replace(self.token, "<token>")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="rami-alerts", description=__doc__)
     parser.add_argument("command", choices=("run", "collect"))
@@ -38,6 +49,8 @@ def main(argv: list[str] | None = None) -> None:
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     if not token:
         parser.error("TELEGRAM_BOT_TOKEN is not set (see .env.example)")
+    for handler in logging.getLogger().handlers:
+        handler.setFormatter(HideToken(token))
     from telegram.error import InvalidToken
 
     from .bot import build_app

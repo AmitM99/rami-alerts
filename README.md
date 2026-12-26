@@ -1,57 +1,93 @@
 # Rami Alerts
 
-A Telegram bot that watches Israel Land Authority (RAMI) land tenders and sends each user only the ones that probably fit them, with the reason why.
+**A Hebrew Telegram bot that sends each user only the Israeli state land tenders that probably fit them, and says why.**
 
-> Unofficial project. Not affiliated with or endorsed by the Israel Land Authority. The tender booklet is the only binding source.
+![Python](https://img.shields.io/badge/Python_3.12-3776ab?logo=python&logoColor=white)
+![Telegram](https://img.shields.io/badge/python--telegram--bot-26a5e4?logo=telegram&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-003b57?logo=sqlite&logoColor=white)
+![pytest](https://img.shields.io/badge/pytest-0a9edc?logo=pytest&logoColor=white)
 
-## Why
+![Rami Alerts: profile wizard, a matched tender and past lottery odds](assets/screens.png)
 
-Alert services for land tenders typically filter by town and land use. Whether a tender is relevant to *you* also depends on who it is aimed at (reservists, people without a home, local residents and more), on your budget and on plot size. Rami Alerts takes that into account and explains every match.
+<sub>Unofficial project, not affiliated with the Israel Land Authority or the Ministry of Construction and Housing. The tender booklet is the only binding source.</sub>
+
+## Why I built it
+
+Alert services for land tenders usually filter by town and land use. Whether a tender is relevant to *you* also depends on
+who it is aimed at (reservists, people without a home, local residents and more), on your budget and on the plot size.
+I wanted alerts that take that into account and explain each match, as a free and open source bot.
 
 ## What it does
 
-- Short button-based profile wizard in Hebrew
-- Matches on region or town, land use, tender type, budget (minimum price plus development costs), plot size and population tags
-- Explains each match, and says so when the source does not publish enough to decide
-- Alerts on new tenders, postponed deadlines, booklet updates and price changes, plus a reminder before closing
-- `/stop` deletes the user's data
+- **Profile wizard** in Hebrew, with buttons: your situation, home town, areas, land use, tender types, budget and plot size.
+- **Explained matches.** Every card lists why it matched, and says so when the source does not publish enough to decide.
+- **Status at a glance.** Open for offers or not yet open, and whether the tender booklet is published.
+- **Alerts** for new tenders, registration opening, booklet publication, postponed deadlines and price changes, plus a reminder before closing.
+- **Apartments (opt-in).** "Dira BeHanaha" apartments offered without a lottery, lottery news headlines, and `/odds <town>` with the history of past lotteries.
+- **`/stop`** deletes the user's data.
 
-## How it works
+## Architecture
 
 ```
-RAMI public endpoints ──► collect ──► SQLite ──► match (pure) ──► Telegram
-                          (daily)     + change history
+RAMI tender endpoints ─┐
+data.gov.il datasets ──┼─▶ collect ─▶ SQLite ─▶ match (pure) ─▶ notify ─▶ Telegram
+news RSS feeds ────────┘   (daily)    + change history
 ```
 
-Python 3.12, [python-telegram-bot](https://python-telegram-bot.org), httpx, SQLite, pytest. No web server: the bot uses long polling.
+| Decision | Why |
+|---|---|
+| "Unknown" is not "open to everyone" | Most tenders carry no population tag. The matcher reports that instead of guessing, and never states that someone is eligible. |
+| Population tags from filtered searches | One search per population code, instead of opening every tender. Detail pages are read for new and edited tenders, plus a rotating batch to catch price changes. |
+| Gentle on the source | Sequential requests with a 1.5 second pause and retries with backoff. |
+| A bad response closes nothing | If a search returns far fewer tenders than expected, or the population tags vanish, the run is aborted. |
+| Delivery is recorded after sending | A failed send is retried on the next run. One broken profile cannot block other users. |
+| Untrusted input everywhere | Source text is HTML-escaped, only web links are kept, and button data from the client is validated against what the keyboards can send. |
+| No scraping where it is forbidden | The lottery registration site does not allow automated collection, so the bot uses open datasets and headlines, and links users to the official site. |
+| Pure matching function | Profile, tender and time in, verdict out. The rules are tested without a network or a database. |
 
-## Engineering decisions
+## Tech stack
 
-- **"Unknown" is not "open to everyone".** Most tenders carry no population tag. The matcher reports that instead of guessing, and it never states that someone is eligible.
-- **Fewer requests.** Population tags come from one filtered search per population code, not from opening every tender. Detail pages are read for new and edited tenders, plus a rotating batch of the oldest ones to catch price changes.
-- **Gentle on the source.** Requests are sequential with a 1.5 second pause.
-- **A bad response closes nothing.** If a search returns less than half of the known tenders, the run is aborted.
-- **Delivery is recorded after sending.** A failed send is retried on the next run.
-- **Matching is a pure function** of profile, tender and time, so the rules are tested without network or database.
+Python 3.12 · python-telegram-bot (long polling, no web server) · httpx · SQLite · pytest · GitHub Actions for tests
 
-## Run it
+## Run it locally
 
 ```bash
-uv venv && uv pip install -e '.[dev]'
+python -m venv .venv && source .venv/bin/activate
+pip install -e '.[dev]'
 cp .env.example .env    # add a token from @BotFather
-.venv/bin/rami-alerts run
+rami-alerts run
 ```
 
 The first start collects all active tenders, which takes about 12 minutes. After that the bot collects once a day at 08:00 Israel time.
 
 ```bash
-.venv/bin/pytest
+pytest    # runs on captured public responses and a stand-in for Telegram, no network
 ```
 
-Tests run on captured public responses and a stand-in for Telegram, with no network access.
+## Project structure
+
+```
+src/rami_alerts/
+  rami.py      client and parsers for the tender endpoints
+  extras.py    open datasets and news feeds for apartments
+  collect.py   daily run and change detection
+  db.py        SQLite storage
+  match.py     pure matching rules
+  notify.py    what each user should receive
+  bot.py       Telegram commands, wizard and daily job
+  messages.py  message templates     texts.py  wizard texts
+tests/         tests and captured fixtures
+```
+
+## Data sources
+
+- **Land tenders:** [Israel Land Authority tenders site](https://apps.land.gov.il/MichrazimSite/). The endpoints behind it are undocumented and may change.
+- **Apartments and lottery history:** Ministry of Construction and Housing on [data.gov.il](https://data.gov.il/dataset/mechir-lamishtaken). The history dataset currently ends in January 2025.
+- **News:** headlines from the real estate RSS feeds of Globes, ynet and Maariv.
+
+Check each source's terms of use before running your own instance.
 
 ## Limitations
 
-- Land tenders only. "Dira BeHanaha" apartment lotteries are not covered: the official site's terms do not allow automated collection.
-- The source endpoints are undocumented and may change.
-- Check the source site's terms of use before running your own instance.
+- Open "Dira BeHanaha" lotteries are not listed: the official site does not allow automated collection.
+- Population tags describe priority or allocation. Eligibility is set by the tender booklet.

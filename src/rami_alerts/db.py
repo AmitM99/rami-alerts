@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 from datetime import datetime
 from pathlib import Path
@@ -58,8 +59,11 @@ class Database:
     def __init__(self, path: str | Path):
         # Profiles hold personal details: keep the file private to its owner.
         Path(path).touch(mode=0o600, exist_ok=True)
+        os.chmod(path, 0o600)
         self.conn = sqlite3.connect(path, timeout=30)
         self.conn.row_factory = sqlite3.Row
+        # /stop promises deletion: overwrite deleted rows instead of leaving them in the file.
+        self.conn.execute("PRAGMA secure_delete=ON")
         self.conn.executescript(SCHEMA)
 
     def close(self) -> None:

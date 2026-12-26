@@ -1,12 +1,15 @@
 """Drive the handlers with a stand-in for Telegram."""
 
+import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
 from telegram.error import Forbidden, TimedOut
+from telegram.ext import ApplicationHandlerStop
 
 from rami_alerts import bot, texts
+from rami_alerts.bot import THROTTLE_LIMIT, throttle
 from rami_alerts.collect import collect
 from rami_alerts.models import Profile
 
@@ -118,3 +121,23 @@ async def test_saved_town_can_be_removed(client, db, context, chat):
         await bot.on_button(update(chat, data), context)
     draft = context.user_data["draft"]
     assert (draft.towns, draft.home_town) == ([], None)
+
+
+def test_flooding_chat_is_dropped_without_affecting_others():
+    context = SimpleNamespace(application=SimpleNamespace(bot_data={"hits": {}}))
+
+    def update(user):
+        return SimpleNamespace(effective_user=SimpleNamespace(id=user))
+
+    async def scenario():
+        for _ in range(THROTTLE_LIMIT):
+            await throttle(update(1), context)
+        with pytest.raises(ApplicationHandlerStop):
+            await throttle(update(1), context)
+        await throttle(update(2), context)
+
+    asyncio.run(scenario())
+
+
+def test_texts_are_not_mixed_up():
+    assert texts.FOUND.count("{}") == 3 and "{}" not in texts.TOWN_NOT_FOUND

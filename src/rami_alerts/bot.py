@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import time as clock
 import logging
 from datetime import datetime, time, timedelta
 from pathlib import Path
@@ -10,7 +11,7 @@ from pathlib import Path
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, LinkPreviewOptions, Update
 from telegram.constants import ParseMode
 from telegram.error import Forbidden, RetryAfter, TelegramError
-from telegram.ext import (Application, ApplicationBuilder, CallbackQueryHandler,
+from telegram.ext import (Application, ApplicationBuilder, ApplicationHandlerStop, TypeHandler, CallbackQueryHandler,
                           CommandHandler, ContextTypes, Defaults, MessageHandler, filters)
 
 from . import codes, texts
@@ -37,6 +38,8 @@ AMOUNTS = {"budget": (500_000, 1_000_000, 2_000_000, 4_000_000), "area": (250, 4
 LIST_PAGE = 5
 NOT_A_TOWN = "ללא תחום שיפוט"  # areas in the town list where nobody lives
 RETRY_SECONDS = 3600
+MAX_WAIT = 5  # seconds of Telegram back-off we accept inside a delivery
+THROTTLE_LIMIT, THROTTLE_SECONDS = 20, 10
 # APScheduler drops a job that starts over a second late unless told otherwise.
 LATE_OK = {"misfire_grace_time": None, "coalesce": True}
 
@@ -320,7 +323,12 @@ async def _send(context: ContextTypes.DEFAULT_TYPE, chat_id: int, text: str) -> 
         await context.bot.send_message(chat_id, text)
     except RetryAfter as error:
         wait = error.retry_after
-        await asyncio.sleep(getattr(wait, "total_seconds", lambda: wait)())
+        seconds = getattr(wait, "total_seconds", lambda: wait)()
+        if seconds > MAX_WAIT:
+            raise  # do not hold up everyone else; unsent messages go out on the next run
+        await asyncio.sleep(seconds)
+        if _db(context).profile(chat_id) is None:
+            return
         await context.bot.send_message(chat_id, text)
 
 
@@ -387,13 +395,26 @@ async def describe(app: Application) -> None:
         log.warning("could not update bot description: %s", type(error).__name__)
 
 
+async def throttle(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Updates are handled one at a time, so one chat must not be able to fill the queue."""
+    if update.effective_user is None:
+        return
+    hits = context.application.bot_data["hits"]
+    now = clock.monotonic()
+    recent = [t for t in hits.get(update.effective_user.id, []) if now - t < THROTTLE_SECONDS]
+    if len(recent) >= THROTTLE_LIMIT:
+        raise ApplicationHandlerStop
+    hits[update.effective_user.id] = recent + [now]
+
+
 def build_app(token: str, db_path: Path) -> Application:
     app = (ApplicationBuilder().token(token).post_init(describe)
            .defaults(Defaults(parse_mode=ParseMode.HTML,
                               link_preview_options=LinkPreviewOptions(is_disabled=True)))
            .build())
     db = Database(db_path)
-    app.bot_data.update(db=db, db_path=db_path, lock=asyncio.Lock())
+    app.bot_data.update(db=db, db_path=db_path, lock=asyncio.Lock(), hits={})
+    app.add_handler(TypeHandler(Update, throttle), group=-1)
     private = filters.ChatType.PRIVATE
     for name, handler in (("start", start), ("profile", show_profile), ("list", list_matches),
                           ("news", news), ("odds", odds),

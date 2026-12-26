@@ -85,3 +85,33 @@ async def test_odds_and_news_commands(db):
     await bot.news(update, SimpleNamespace(application=application))
     text = chat.send_message.call_args.args[0]
     assert "#/ProjectsList" in text and "example.com" not in text
+
+
+def test_hostile_titles_are_cleaned_and_capped():
+    item = ("<item><title>דירה בהנחה\n\nhttps://evil.example " + "x" * 5000 +
+            "</title><link>https://news.example/{}</link></item>")
+    feed = "<rss>" + "".join(item.replace("{}", str(i)) for i in range(50)) + "</rss>"
+    items = parse_feed("t", feed.encode())
+    assert len(items) == 10 and all(len(i["title"]) <= 200 for i in items)
+    assert not any("evil" in i["title"] or "\n" in i["title"] for i in items)
+
+
+def test_infinite_numbers_in_the_dataset_are_ignored():
+    assert parse_offer({"YESHUV": "חיפה", "MISPAR_DIROT": "1e999"})["units"] is None
+
+
+def test_garbage_from_a_source_never_raises(db):
+    class Response:
+        content = b'<?xml version="1.0" encoding="foo"?><rss/>'
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"result": None}
+
+    class Http:
+        def get(self, *args, **kwargs):
+            return Response()
+
+    collect_extras(db, Http())
