@@ -79,3 +79,11 @@ def test_failed_detail_fetch_is_retried_next_run(client, db):
     client.detail_calls.clear()
     collect(client, db, rotation=0)
     assert len(client.detail_calls) == 1
+
+
+def test_new_booklet_is_recorded_as_published(client, db):
+    row = next(r for r in client.rows if not r["PublishedChoveret"])
+    collect(client, db)
+    row["PublishedChoveret"] = True
+    collect(client, db, rotation=0)
+    assert [c["field"] for c in db.changes_after(0)] == ["booklet_published"]

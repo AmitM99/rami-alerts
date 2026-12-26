@@ -42,3 +42,9 @@ def test_client_sends_population_filter_and_rejects_bad_shape():
     assert b'"Uchlusiya":[6]' in bodies[0].replace(b" ", b"")
     with pytest.raises(ValueError):
         client.search()
+
+
+def test_lottery_price_comes_from_the_fixed_sum():
+    lot = {"Shetach": 500, "MechirSaf": None, "SchumZchiya": 200.0, "HotzaotPituach": 50}
+    assert parse_lots({"KodSugMichraz": 2, "Tik": [lot]})[0].total_cost == 250
+    assert parse_lots({"KodSugMichraz": 1, "Tik": [lot]})[0].total_cost is None

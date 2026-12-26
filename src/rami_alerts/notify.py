@@ -41,7 +41,17 @@ def matches(db: Database, profile: Profile, now: datetime | None = None) -> list
     now = now or datetime.now(TZ)
     found = [(t, m) for t in db.active_tenders() if (m := match(profile, t, now)).matched]
     far = datetime.max.replace(tzinfo=TZ)
-    return sorted(found, key=lambda p: (not p[1].priority, parse_date(p[0].closes) or far))
+    # What can be applied for today comes first.
+    return sorted(found, key=lambda p: (not p[0].is_open(now), not p[1].priority,
+                                        parse_date(p[0].closes) or far))
+
+
+def new_marks(tender: Tender, now: datetime) -> list[tuple[int, str]]:
+    """What to record once a tender was shown. "awaiting" asks for a note when it opens."""
+    marks = [(tender.id, "new")]
+    if not tender.is_open(now):
+        marks.append((tender.id, "awaiting"))
+    return marks
 
 
 def offers(db: Database, profile: Profile) -> list[dict]:
@@ -77,9 +87,14 @@ def plan(db: Database, chat_id: int, profile: Profile, cursor: int,
 
     fresh = [(t, m) for t, m in found if not db.was_sent(chat_id, t.id, "new")]
     for tender, result in fresh[:CARD_LIMIT]:
-        out.append(Outgoing(tender_card(tender, result, now), [(tender.id, "new")]))
+        out.append(Outgoing(tender_card(tender, result, now), new_marks(tender, now)))
     rest = fresh[CARD_LIMIT:]
-    out += _digests(f"עוד {len(rest)} מכרזים חדשים", [(t, short_note(t)) for t, _ in rest], "new")
+    more = _digests(f"עוד {len(rest)} מכרזים חדשים",
+                    [(t, short_note(t, now)) for t, _ in rest], "new")
+    later = {t.id for t, _ in rest if not t.is_open(now)}
+    for message in more:
+        message.marks += [(i, "awaiting") for i, _ in message.marks if i in later]
+    out += more
 
     known = {t.id: t for t, _ in found if db.was_sent(chat_id, t.id, "new")}
 
@@ -94,6 +109,13 @@ def plan(db: Database, chat_id: int, profile: Profile, cursor: int,
         messages[-1].cursor = latest
         out += messages
 
+    opened = [
+        (t, short_note(t, now)) for t in known.values()
+        if t.is_open(now) and db.was_sent(chat_id, t.id, "awaiting")
+        and not db.was_sent(chat_id, t.id, "opened")
+    ]
+    out += _digests("🟢 נפתחה ההגשה", opened, "opened")
+
     closing = []
     for tender in known.values():
         closes = parse_date(tender.closes)
@@ -101,7 +123,7 @@ def plan(db: Database, chat_id: int, profile: Profile, cursor: int,
             continue
         # A postponed tender gets a new reminder, because the kind includes the date.
         if not db.was_sent(chat_id, tender.id, f"closing:{tender.closes}"):
-            closing.append((tender, short_note(tender)))
+            closing.append((tender, short_note(tender, now)))
     out += _digests("⏰ נסגרים בימים הקרובים", closing)
     out += _extras(db, chat_id, profile)
     return out

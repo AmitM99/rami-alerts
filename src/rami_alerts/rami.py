@@ -14,6 +14,7 @@ from .models import Lot, Tender, parse_date
 BASE_URL = "https://apps.land.gov.il/MichrazimSite/api"
 DELAY_SECONDS = 1.5
 ATTEMPTS = 3
+LOTTERY = 2
 
 
 class RamiClient:
@@ -111,11 +112,17 @@ def _positive(value: Any, above: float = 0) -> float | None:
 
 
 def parse_lots(details: dict) -> tuple[Lot, ...]:
-    """Zero and placeholder values are treated as "not published"."""
+    """Zero and placeholder values are treated as "not published".
+
+    Lottery tenders have no minimum price: the land price is fixed in advance and published
+    in SchumZchiya, even before there is a winner.
+    """
+    lottery = details.get("KodSugMichraz") == LOTTERY
     return tuple(
         Lot(
             area=_positive(lot.get("Shetach"), above=1),
-            min_price=_positive(lot.get("MechirSaf")),
+            min_price=_positive(lot.get("MechirSaf"))
+            or (_positive(lot.get("SchumZchiya")) if lottery else None),
             development_cost=_positive(lot.get("HotzaotPituach")),
         )
         for lot in details.get("Tik") or []

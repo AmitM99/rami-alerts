@@ -2,7 +2,7 @@ from dataclasses import replace
 
 from rami_alerts.collect import collect
 from rami_alerts.models import Profile
-from rami_alerts.notify import CARD_LIMIT, matches, plan
+from rami_alerts.notify import CARD_LIMIT, matches, new_marks, plan
 
 from conftest import NOW
 
@@ -66,3 +66,22 @@ def test_long_reminder_list_is_split_and_fully_marked(client, db):
     messages = plan(db, 7, Profile(), db.last_change_id(), NOW)
     assert [len(m.marks) for m in messages] == [10, 10, 3]
     assert sum(m.text.count("•") for m in messages) == 23
+
+
+def test_future_tender_is_announced_again_when_it_opens(client, db):
+    collect(client, db)
+    target = matches(db, Profile(), NOW)[-1][0]
+    assert not target.is_open(NOW)
+    for tender, _ in matches(db, Profile(), NOW):
+        for tender_id, kind in new_marks(tender, NOW):
+            db.mark_sent(7, tender_id, kind)
+    db.save_tender(replace(target, opens="2026-12-20T00:00:00+02:00"), details_fetched=False)
+    (message,) = [m for m in plan(db, 7, Profile(), db.last_change_id(), NOW)
+                  if "נפתחה ההגשה" in m.text]
+    assert "נפתחה ההגשה" in message.text and message.marks == [(target.id, "opened")]
+
+
+def test_open_tenders_come_first(client, db):
+    collect(client, db)
+    states = [t.is_open(NOW) for t, _ in matches(db, Profile(), NOW)]
+    assert states == sorted(states, reverse=True) and True in states and False in states

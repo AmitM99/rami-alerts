@@ -38,14 +38,17 @@ def _title(tender: Tender) -> str:
 def tender_card(tender: Tender, result: Match, now: datetime | None = None) -> str:
     now = now or datetime.now(TZ)
     lines = [f"🏷 <b>{escape(_title(tender))}</b>", f"📍 <b>{escape(tender.place)}</b>", ""]
-    opens = parse_date(tender.opens)
-    if opens and opens > now:
-        lines.append(f"🟡 ההרשמה נפתחת ב-{_date(tender.opens)}")
+    if tender.is_open(now):
+        lines.append("🟢 <b>פתוח להגשה</b>")
+    else:
+        lines.append(f"🟡 <b>עוד לא נפתח</b> · ההגשה מתחילה ב-{_date(tender.opens)}")
+    lines.append("📄 חוברת המכרז פורסמה" if tender.has_booklet else "📭 עוד אין חוברת מכרז")
     lines.append(f"⏳ סגירה: {_date(tender.closes)}{_days_left(tender.closes, now)}")
     if tender.units:
         lines.append(f"🏠 יחידות דיור: {tender.units:,}")
     if tender.cheapest_cost is not None:
-        lines.append(f"💰 מחיר סף ופיתוח: מ-{tender.cheapest_cost:,.0f} ₪")
+        label = "קרקע ופיתוח" if tender.kind == 2 else "מחיר סף ופיתוח"
+        lines.append(f"💰 {label}: מ-{tender.cheapest_cost:,.0f} ₪")
     if result.reasons or result.warnings:
         lines.append("\n<b>למה זה כנראה מתאים לך</b>")
         lines += [f"✅ {escape(r)}" for r in result.reasons]
@@ -66,8 +69,10 @@ def digest(title: str, items: list[tuple[Tender, str]]) -> str:
     return "\n".join(lines)
 
 
-def short_note(tender: Tender) -> str:
-    return f"{_title(tender)}, סגירה {_date(tender.closes)}"
+def short_note(tender: Tender, now: datetime | None = None) -> str:
+    dot = "🟢" if tender.is_open(now or datetime.now(TZ)) else "🟡"
+    booklet = " 📄" if tender.has_booklet else ""
+    return f"{dot} {_title(tender)}, סגירה {_date(tender.closes)}{booklet}"
 
 
 def offer_line(offer: dict) -> str:
@@ -116,6 +121,8 @@ def odds_message(stats: dict) -> str:
 def change_note(field: str, old: object, new: object) -> str:
     if field == "closes":
         return f"מועד הסגירה זז מ-{_date(old)} ל-{_date(new)}"
+    if field == "booklet_published":
+        return "📄 פורסמה חוברת מכרז"
     if field == "booklet":
         return "חוברת המכרז עודכנה"
     if field == "price" and isinstance(new, (int, float)):

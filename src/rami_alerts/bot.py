@@ -20,7 +20,7 @@ from .extras import collect_extras, town_key
 from .messages import (news_message, odds_message, offers_message, profile_summary,
                        tender_card)
 from .models import TZ, Profile
-from .notify import DIGEST_SIZE, matches, offers, plan
+from .notify import DIGEST_SIZE, matches, new_marks, offers, plan
 from .rami import RamiClient
 
 log = logging.getLogger(__name__)
@@ -35,13 +35,18 @@ TOGGLES = {
 }
 AMOUNTS = {"budget": (500_000, 1_000_000, 2_000_000, 4_000_000), "area": (250, 400, 500, 1000)}
 LIST_PAGE = 5
+NOT_A_TOWN = "ללא תחום שיפוט"  # areas in the town list where nobody lives
 RETRY_SECONDS = 3600
 # APScheduler drops a job that starts over a second late unless told otherwise.
 LATE_OK = {"misfire_grace_time": None, "coalesce": True}
 
 
-def _button(label: str, data: str) -> InlineKeyboardButton:
-    return InlineKeyboardButton(label, callback_data=data)
+# Button colors (Bot API styles). Older Telegram apps simply show the default look.
+BLUE, GREEN, RED = "primary", "success", "danger"
+
+
+def _button(label: str, data: str, style: str | None = None) -> InlineKeyboardButton:
+    return InlineKeyboardButton(label, callback_data=data, style=style)
 
 
 def _rows(buttons: list[InlineKeyboardButton], width: int = 2) -> list[list[InlineKeyboardButton]]:
@@ -54,33 +59,34 @@ def _db(context: ContextTypes.DEFAULT_TYPE) -> Database:
 
 def keyboard(step: str, draft: Profile, towns: dict[int, str] | None = None) -> InlineKeyboardMarkup:
     towns = towns or {}
-    def mark(on: bool, label: str) -> str:
-        return f"✅ {label}" if on else label
+    def toggle(on: bool, label: str, data: str) -> InlineKeyboardButton:
+        return _button(f"✅ {label}" if on else label, data, GREEN if on else None)
 
     rows: list[list[InlineKeyboardButton]] = []
     if step == "about":
-        rows = _rows([_button(mark(getattr(draft, f), texts.ABOUT[f]), f"t:about:{f}")
-                      for f in ABOUT])
+        # One per row: these labels are cut off when two share a row.
+        rows = _rows([toggle(getattr(draft, f), texts.ABOUT[f], f"t:about:{f}")
+                      for f in ABOUT], width=1)
     elif step in TOGGLES:
         chosen = draft.regions if step == "places" else getattr(draft, step)
-        rows = _rows([_button(mark(code in chosen, label), f"t:{step}:{code}")
+        rows = _rows([toggle(code in chosen, label, f"t:{step}:{code}")
                       for code, label in TOGGLES[step].items()])
         if step == "places":
             rows += _rows([_button(texts.REMOVE_TOWN.format(towns.get(code, code)),
-                                   f"r:places:{code}") for code in draft.towns])
+                                   f"r:places:{code}", GREEN) for code in draft.towns])
     elif step == "apartments":
-        return InlineKeyboardMarkup([[_button(texts.APARTMENTS_YES, "v:apartments:1"),
+        return InlineKeyboardMarkup([[_button(texts.APARTMENTS_YES, "v:apartments:1", GREEN),
                                       _button(texts.APARTMENTS_NO, "v:apartments:0")]])
     elif step in AMOUNTS:
         template = texts.BUDGET_OPTION if step == "budget" else texts.AREA_OPTION
         rows = _rows([_button(template.format(v), f"v:{step}:{v}") for v in AMOUNTS[step]])
-        rows.append([_button(texts.NO_LIMIT, f"v:{step}:0")])
+        rows.append([_button(texts.NO_LIMIT, f"v:{step}:0", BLUE)])
         return InlineKeyboardMarkup(rows)
     if step == "home" and draft.home_town:
         name = towns.get(draft.home_town, draft.home_town)
-        rows.append([_button(texts.CLEAR_HOME.format(name), "c:home")])
+        rows.append([_button(texts.CLEAR_HOME.format(name), "c:home", RED)])
     skip = step == "home" and not draft.home_town
-    rows.append([_button(texts.SKIP if skip else texts.NEXT, f"n:{step}")])
+    rows.append([_button(texts.SKIP if skip else texts.NEXT, f"n:{step}", BLUE)])
     return InlineKeyboardMarkup(rows)
 
 
@@ -107,8 +113,10 @@ async def _finish(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.effective_chat.send_message(profile_summary(profile, db.towns()))
     found = matches(db, profile)
     # Everything that already matches is available through /list; alerts are for what is new.
+    now = datetime.now(TZ)
     for tender, _ in found:
-        db.mark_sent(chat_id, tender.id, "new")
+        for tender_id, kind in new_marks(tender, now):
+            db.mark_sent(chat_id, tender_id, kind)
     for item in db.items("offer") + db.items("news"):
         db.mark_item_sent(chat_id, item["id"])
     if not db.active_tenders():
@@ -116,7 +124,6 @@ async def _finish(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     elif not found:
         await update.effective_chat.send_message(texts.NO_MATCHES)
     else:
-        await update.effective_chat.send_message(texts.FOUND.format(len(found)))
         await _send_page(update, context, 0)
 
 
@@ -130,19 +137,24 @@ async def _send_page(update: Update, context: ContextTypes.DEFAULT_TYPE, offset:
     if not found:
         await update.effective_chat.send_message(texts.NO_MATCHES)
         return
+    if offset == 0:
+        now = datetime.now(TZ)
+        ready = sum(tender.is_open(now) for tender, _ in found)
+        await update.effective_chat.send_message(
+            texts.FOUND.format(len(found), ready, len(found) - ready))
     for tender, result in found[offset:offset + LIST_PAGE]:
         await update.effective_chat.send_message(tender_card(tender, result))
     left = len(found) - offset - LIST_PAGE
     if left > 0:
         await update.effective_chat.send_message(
             texts.MORE_LEFT.format(left),
-            reply_markup=InlineKeyboardMarkup([[_button(texts.MORE, f"l:{offset + LIST_PAGE}")]]))
+            reply_markup=InlineKeyboardMarkup([[_button(texts.MORE, f"l:{offset + LIST_PAGE}", BLUE)]]))
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.effective_chat.send_message(
         texts.WELCOME,
-        reply_markup=InlineKeyboardMarkup([[_button(texts.BEGIN, "w:begin")]]))
+        reply_markup=InlineKeyboardMarkup([[_button(texts.BEGIN, "w:begin", GREEN)]]))
 
 
 async def show_profile(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -153,7 +165,7 @@ async def show_profile(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
         return
     await update.effective_chat.send_message(
         profile_summary(profile, db.towns()),
-        reply_markup=InlineKeyboardMarkup([[_button(texts.EDIT, "w:begin")]]))
+        reply_markup=InlineKeyboardMarkup([[_button(texts.EDIT, "w:begin", BLUE)]]))
 
 
 async def list_matches(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -186,7 +198,7 @@ async def stop(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.effective_chat.send_message(
         texts.STOP_CONFIRM,
         reply_markup=InlineKeyboardMarkup(
-            [[_button(texts.STOP_YES, "s:yes"), _button(texts.STOP_NO, "s:no")]]))
+            [[_button(texts.STOP_YES, "s:yes", RED), _button(texts.STOP_NO, "s:no")]]))
 
 
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -283,7 +295,8 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     wanted = update.effective_message.text.strip()
     towns = _db(context).towns()
     hits = sorted((name != wanted, not name.startswith(wanted), name, code)
-                  for code, name in towns.items() if len(wanted) >= 2 and wanted in name)[:8]
+                  for code, name in towns.items()
+                  if len(wanted) >= 2 and wanted in name and not name.startswith(NOT_A_TOWN))[:8]
     if not hits:
         await update.effective_chat.send_message(texts.TOWN_NOT_FOUND)
         return

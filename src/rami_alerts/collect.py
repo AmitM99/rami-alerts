@@ -80,8 +80,8 @@ def _store(client: RamiClient, db: Database, row: dict, towns: dict[int, str],
     if old:
         tender = replace(tender, lots=old.lots)
     edited = old is not None and (
-        (old.closes, old.booklet_updated, old.opens)
-        != (tender.closes, tender.booklet_updated, tender.opens)
+        (old.closes, old.booklet_updated, old.opens, old.has_booklet)
+        != (tender.closes, tender.booklet_updated, tender.opens, tender.has_booklet)
     )
     fetched = failed = False
     if old is None or edited or tender.id in to_refresh:
@@ -97,7 +97,9 @@ def _store(client: RamiClient, db: Database, row: dict, towns: dict[int, str],
     if old:
         if old.closes != tender.closes:
             changes.append(("closes", old.closes, tender.closes))
-        if old.booklet_updated != tender.booklet_updated:
+        if tender.has_booklet and not old.has_booklet:
+            changes.append(("booklet_published", False, True))
+        elif old.booklet_updated != tender.booklet_updated:
             changes.append(("booklet", old.booklet_updated, tender.booklet_updated))
         # Before the first successful detail fetch there is no price to compare with.
         if had_details and fetched and old.cheapest_cost != tender.cheapest_cost:

@@ -52,6 +52,11 @@ class Tender:
     def url(self) -> str:
         return f"https://apps.land.gov.il/MichrazimSite/#/michraz/{self.id}"
 
+    def is_open(self, now: datetime) -> bool:
+        """Whether offers can be submitted already. Closed tenders are filtered elsewhere."""
+        opens = parse_date(self.opens)
+        return opens is None or opens <= now
+
     @property
     def place(self) -> str:
         parts = dict.fromkeys(p for p in (self.town, self.neighborhood) if p)  # often identical
