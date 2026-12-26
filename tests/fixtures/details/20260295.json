@@ -1,0 +1,551 @@
+{
+ "MichrazID": 20260295,
+ "MichrazName": "295/2026",
+ "KodMerchav": 2,
+ "MaxToWin": null,
+ "StatusMichraz": 1,
+ "KodYeudMichraz": 1,
+ "KodYeshuv": 7500,
+ "YechidotDiur": 66,
+ "Shchuna": "מתחם K",
+ "KodTzuratHaknaya": 2,
+ "PirsumDate": "2026-12-06T00:00:00+02:00",
+ "PtichaDate": "2027-01-06T00:00:00+02:00",
+ "SgiraDate": "2027-02-22T12:00:00+02:00",
+ "VaadaDate": null,
+ "HagralaDate": null,
+ "SiyurDate": null,
+ "KodSugMichraz": 2,
+ "SchumHishtatfut": null,
+ "KodTashlum": 9,
+ "UpdateDate": "2026-12-07T12:11:39.737+02:00",
+ "HagashaMekuvenet": true,
+ "MatziaCanLimit": false,
+ "KlitatHatzaotMode": 1,
+ "RashutPituach": 0,
+ "MechirWithAgorot": false,
+ "MaxHatzaot": null,
+ "CheckArvutMode": 2,
+ "KhalYaadRashi": 1,
+ "Uchlusiyot": [],
+ "MechirSafMichraz": null,
+ "TokefArvut": "2028-02-22T00:00:00+02:00",
+ "TokefArvutSarvan": "2027-09-22T00:00:00+03:00",
+ "SumArvutSarvan": null,
+ "MinMishtatfim": null,
+ "MechirSafType": 3,
+ "KlitaDate": "2026-12-07T12:11:39.747+02:00",
+ "StatusMichrazMurchav": 1,
+ "SchumArvut": 5000,
+ "isSC": 0,
+ "KayamSivsud": 0,
+ "DivurPirsum": 0,
+ "ChelkiyutShava": null,
+ "DivurTotzaot": null,
+ "Divur": null,
+ "SugMechirMufchat": 0,
+ "ReadyForHagasha": null,
+ "SugTacharut": 4,
+ "mpHatzaaotMichraz": [],
+ "Tik": [
+  {
+   "MichrazID": 20260295,
+   "TikID": "0000800029559",
+   "MitchamName": "100A",
+   "Shetach": 798,
+   "ShetachBniya": 0,
+   "Kibolet": 0,
+   "HotzaotPituach": 0,
+   "MechirSaf": null,
+   "mechirShuma": 0,
+   "SchumArvut": 5000,
+   "ShemZoche": null,
+   "SchumZchiya": null,
+   "TmuraMufchetet": 0,
+   "MechirMaximum": null,
+   "TochnitMigrash": [
+    {
+     "MichrazID": 20260295,
+     "TikID": "0000800029559",
+     "Tochnit": "ג/21360",
+     "MigrashName": "100A      ",
+     "TochnitMigrashID": 303860
+    }
+   ],
+   "mpHatzaaotMitcham": [],
+   "GushHelka": [
+    {
+     "id": 282976,
+     "MichrazID": 20260295,
+     "TikID": "0000800029559",
+     "Gush": "19272",
+     "Helka": "7"
+    }
+   ]
+  },
+  {
+   "MichrazID": 20260295,
+   "TikID": "0000800029560",
+   "MitchamName": "101",
+   "Shetach": 844,
+   "ShetachBniya": 0,
+   "Kibolet": 66,
+   "HotzaotPituach": 0,
+   "MechirSaf": null,
+   "mechirShuma": 0,
+   "SchumArvut": 5000,
+   "ShemZoche": null,
+   "SchumZchiya": null,
+   "TmuraMufchetet": 0,
+   "MechirMaximum": null,
+   "TochnitMigrash": [
+    {
+     "MichrazID": 20260295,
+     "TikID": "0000800029560",
+     "Tochnit": "ג/21360",
+     "MigrashName": "101       ",
+     "TochnitMigrashID": 303861
+    }
+   ],
+   "mpHatzaaotMitcham": [],
+   "GushHelka": [
+    {
+     "id": 282977,
+     "MichrazID": 20260295,
+     "TikID": "0000800029560",
+     "Gush": "19272",
+     "Helka": "7"
+    }
+   ]
+  },
+  {
+   "MichrazID": 20260295,
+   "TikID": "0000800029561",
+   "MitchamName": "103",
+   "Shetach": 927,
+   "ShetachBniya": 0,
+   "Kibolet": 0,
+   "HotzaotPituach": 0,
+   "MechirSaf": null,
+   "mechirShuma": 0,
+   "SchumArvut": 5000,
+   "ShemZoche": null,
+   "SchumZchiya": null,
+   "TmuraMufchetet": 0,
+   "MechirMaximum": null,
+   "TochnitMigrash": [
+    {
+     "MichrazID": 20260295,
+     "TikID": "0000800029561",
+     "Tochnit": "ג/21360",
+     "MigrashName": "103       ",
+     "TochnitMigrashID": 303862
+    }
+   ],
+   "mpHatzaaotMitcham": [],
+   "GushHelka": [
+    {
+     "id": 282978,
+     "MichrazID": 20260295,
+     "TikID": "0000800029561",
+     "Gush": "19272",
+     "Helka": "7"
+    }
+   ]
+  },
+  {
+   "MichrazID": 20260295,
+   "TikID": "0000800025221",
+   "MitchamName": "105",
+   "Shetach": 790,
+   "ShetachBniya": 0,
+   "Kibolet": 0,
+   "HotzaotPituach": 0,
+   "MechirSaf": null,
+   "mechirShuma": 0,
+   "SchumArvut": 5000,
+   "ShemZoche": null,
+   "SchumZchiya": null,
+   "TmuraMufchetet": 0,
+   "MechirMaximum": null,
+   "TochnitMigrash": [
+    {
+     "MichrazID": 20260295,
+     "TikID": "0000800025221",
+     "Tochnit": "ג/21360",
+     "MigrashName": "105       ",
+     "TochnitMigrashID": 303853
+    }
+   ],
+   "mpHatzaaotMitcham": [],
+   "GushHelka": [
+    {
+     "id": 282969,
+     "MichrazID": 20260295,
+     "TikID": "0000800025221",
+     "Gush": "19272",
+     "Helka": "7"
+    }
+   ]
+  },
+  {
+   "MichrazID": 20260295,
+   "TikID": "0000800025345",
+   "MitchamName": "106",
+   "Shetach": 797,
+   "ShetachBniya": 0,
+   "Kibolet": 0,
+   "HotzaotPituach": 0,
+   "MechirSaf": null,
+   "mechirShuma": 0,
+   "SchumArvut": 5000,
+   "ShemZoche": null,
+   "SchumZchiya": null,
+   "TmuraMufchetet": 0,
+   "MechirMaximum": null,
+   "TochnitMigrash": [
+    {
+     "MichrazID": 20260295,
+     "TikID": "0000800025345",
+     "Tochnit": "ג/21360",
+     "MigrashName": "106       ",
+     "TochnitMigrashID": 303859
+    }
+   ],
+   "mpHatzaaotMitcham": [],
+   "GushHelka": [
+    {
+     "id": 282975,
+     "MichrazID": 20260295,
+     "TikID": "0000800025345",
+     "Gush": "19272",
+     "Helka": "7"
+    }
+   ]
+  },
+  {
+   "MichrazID": 20260295,
+   "TikID": "0000800025224",
+   "MitchamName": "107",
+   "Shetach": 819,
+   "ShetachBniya": 0,
+   "Kibolet": 0,
+   "HotzaotPituach": 0,
+   "MechirSaf": null,
+   "mechirShuma": 0,
+   "SchumArvut": 5000,
+   "ShemZoche": null,
+   "SchumZchiya": null,
+   "TmuraMufchetet": 0,
+   "MechirMaximum": null,
+   "TochnitMigrash": [
+    {
+     "MichrazID": 20260295,
+     "TikID": "0000800025224",
+     "Tochnit": "ג/21360",
+     "MigrashName": "107       ",
+     "TochnitMigrashID": 303856
+    }
+   ],
+   "mpHatzaaotMitcham": [],
+   "GushHelka": [
+    {
+     "id": 282972,
+     "MichrazID": 20260295,
+     "TikID": "0000800025224",
+     "Gush": "19272",
+     "Helka": "7"
+    }
+   ]
+  },
+  {
+   "MichrazID": 20260295,
+   "TikID": "0000800025223",
+   "MitchamName": "111",
+   "Shetach": 956,
+   "ShetachBniya": 0,
+   "Kibolet": 0,
+   "HotzaotPituach": 0,
+   "MechirSaf": null,
+   "mechirShuma": 0,
+   "SchumArvut": 5000,
+   "ShemZoche": null,
+   "SchumZchiya": null,
+   "TmuraMufchetet": 0,
+   "MechirMaximum": null,
+   "TochnitMigrash": [
+    {
+     "MichrazID": 20260295,
+     "TikID": "0000800025223",
+     "Tochnit": "ג/21360",
+     "MigrashName": "111       ",
+     "TochnitMigrashID": 303855
+    }
+   ],
+   "mpHatzaaotMitcham": [],
+   "GushHelka": [
+    {
+     "id": 282971,
+     "MichrazID": 20260295,
+     "TikID": "0000800025223",
+     "Gush": "19272",
+     "Helka": "7"
+    }
+   ]
+  },
+  {
+   "MichrazID": 20260295,
+   "TikID": "0000800025222",
+   "MitchamName": "407",
+   "Shetach": 510,
+   "ShetachBniya": 0,
+   "Kibolet": 0,
+   "HotzaotPituach": 0,
+   "MechirSaf": null,
+   "mechirShuma": 0,
+   "SchumArvut": 5000,
+   "ShemZoche": null,
+   "SchumZchiya": null,
+   "TmuraMufchetet": 0,
+   "MechirMaximum": null,
+   "TochnitMigrash": [
+    {
+     "MichrazID": 20260295,
+     "TikID": "0000800025222",
+     "Tochnit": "ג/21360",
+     "MigrashName": "407       ",
+     "TochnitMigrashID": 303854
+    }
+   ],
+   "mpHatzaaotMitcham": [],
+   "GushHelka": [
+    {
+     "id": 282970,
+     "MichrazID": 20260295,
+     "TikID": "0000800025222",
+     "Gush": "19272",
+     "Helka": "7"
+    }
+   ]
+  },
+  {
+   "MichrazID": 20260295,
+   "TikID": "0000800025219",
+   "MitchamName": "409",
+   "Shetach": 501,
+   "ShetachBniya": 0,
+   "Kibolet": 0,
+   "HotzaotPituach": 0,
+   "MechirSaf": null,
+   "mechirShuma": 0,
+   "SchumArvut": 5000,
+   "ShemZoche": null,
+   "SchumZchiya": null,
+   "TmuraMufchetet": 0,
+   "MechirMaximum": null,
+   "TochnitMigrash": [
+    {
+     "MichrazID": 20260295,
+     "TikID": "0000800025219",
+     "Tochnit": "ג/21360",
+     "MigrashName": "409       ",
+     "TochnitMigrashID": 303851
+    }
+   ],
+   "mpHatzaaotMitcham": [],
+   "GushHelka": [
+    {
+     "id": 282967,
+     "MichrazID": 20260295,
+     "TikID": "0000800025219",
+     "Gush": "19272",
+     "Helka": "7"
+    }
+   ]
+  },
+  {
+   "MichrazID": 20260295,
+   "TikID": "0000800029562",
+   "MitchamName": "412",
+   "Shetach": 518,
+   "ShetachBniya": 0,
+   "Kibolet": 0,
+   "HotzaotPituach": 0,
+   "MechirSaf": null,
+   "mechirShuma": 0,
+   "SchumArvut": 5000,
+   "ShemZoche": null,
+   "SchumZchiya": null,
+   "TmuraMufchetet": 0,
+   "MechirMaximum": null,
+   "TochnitMigrash": [
+    {
+     "MichrazID": 20260295,
+     "TikID": "0000800029562",
+     "Tochnit": "ג/21360",
+     "MigrashName": "412       ",
+     "TochnitMigrashID": 303863
+    }
+   ],
+   "mpHatzaaotMitcham": [],
+   "GushHelka": [
+    {
+     "id": 282979,
+     "MichrazID": 20260295,
+     "TikID": "0000800029562",
+     "Gush": "19272",
+     "Helka": "7"
+    }
+   ]
+  },
+  {
+   "MichrazID": 20260295,
+   "TikID": "0000800025220",
+   "MitchamName": "415",
+   "Shetach": 502,
+   "ShetachBniya": 0,
+   "Kibolet": 0,
+   "HotzaotPituach": 0,
+   "MechirSaf": null,
+   "mechirShuma": 0,
+   "SchumArvut": 5000,
+   "ShemZoche": null,
+   "SchumZchiya": null,
+   "TmuraMufchetet": 0,
+   "MechirMaximum": null,
+   "TochnitMigrash": [
+    {
+     "MichrazID": 20260295,
+     "TikID": "0000800025220",
+     "Tochnit": "ג/21360",
+     "MigrashName": "415       ",
+     "TochnitMigrashID": 303852
+    }
+   ],
+   "mpHatzaaotMitcham": [],
+   "GushHelka": [
+    {
+     "id": 282968,
+     "MichrazID": 20260295,
+     "TikID": "0000800025220",
+     "Gush": "19272",
+     "Helka": "7"
+    }
+   ]
+  },
+  {
+   "MichrazID": 20260295,
+   "TikID": "0000800025225",
+   "MitchamName": "417",
+   "Shetach": 568,
+   "ShetachBniya": 0,
+   "Kibolet": 0,
+   "HotzaotPituach": 0,
+   "MechirSaf": null,
+   "mechirShuma": 0,
+   "SchumArvut": 5000,
+   "ShemZoche": null,
+   "SchumZchiya": null,
+   "TmuraMufchetet": 0,
+   "MechirMaximum": null,
+   "TochnitMigrash": [
+    {
+     "MichrazID": 20260295,
+     "TikID": "0000800025225",
+     "Tochnit": "ג/21360",
+     "MigrashName": "417       ",
+     "TochnitMigrashID": 303857
+    }
+   ],
+   "mpHatzaaotMitcham": [],
+   "GushHelka": [
+    {
+     "id": 282973,
+     "MichrazID": 20260295,
+     "TikID": "0000800025225",
+     "Gush": "19272",
+     "Helka": "7"
+    }
+   ]
+  },
+  {
+   "MichrazID": 20260295,
+   "TikID": "0000800025226",
+   "MitchamName": "429",
+   "Shetach": 547,
+   "ShetachBniya": 0,
+   "Kibolet": 0,
+   "HotzaotPituach": 0,
+   "MechirSaf": null,
+   "mechirShuma": 0,
+   "SchumArvut": 5000,
+   "ShemZoche": null,
+   "SchumZchiya": null,
+   "TmuraMufchetet": 0,
+   "MechirMaximum": null,
+   "TochnitMigrash": [
+    {
+     "MichrazID": 20260295,
+     "TikID": "0000800025226",
+     "Tochnit": "ג/21360",
+     "MigrashName": "429       ",
+     "TochnitMigrashID": 303858
+    }
+   ],
+   "mpHatzaaotMitcham": [],
+   "GushHelka": [
+    {
+     "id": 282974,
+     "MichrazID": 20260295,
+     "TikID": "0000800025226",
+     "Gush": "19272",
+     "Helka": "7"
+    }
+   ]
+  }
+ ],
+ "MichrazDocList": [
+  {
+   "MichrazID": 20260295,
+   "Size": null,
+   "FileType": "application/pdf",
+   "RowID": 140360,
+   "Teur": "פרסום ראשון",
+   "DocName": "פרסום ראשון.pdf",
+   "UpdateDate": "2026-12-06T00:00:00+02:00",
+   "Url": null,
+   "MahutMismachID": 0,
+   "PirsumType": 3
+  }
+ ],
+ "MessageDetails": {
+  "messageCode": 2,
+  "messageText": "המכרז טרם נפתח להגשת הצעות",
+  "messageTextShort": null,
+  "messageType": "\u0000"
+ },
+ "MichrazLinks": [
+  {
+   "url": "https://apps.land.gov.il/TabaSearch/#/Plans?planNumber=2014407",
+   "DisplayText": "מאגר תוכניות בניין עיר",
+   "CssClass": "icon-taba"
+  }
+ ],
+ "Comments": [
+  "באחריות המציעים להתעדכן בכל שינוי ו/או הבהרה ו/או עדכון במכרז באתר רמ\"י עד למועד האחרון להגשת ההצעות.",
+  "כל הצעה למכרז זה, אשר תוגש במערכת המכרזים המקוונת באמצעות אותה ההזדהות בממשל זמין, תעדכן את קודמתה."
+ ],
+ "MichrazFullDocument": {
+  "MichrazID": 20260295,
+  "Size": 112215,
+  "FileType": "application/pdf",
+  "RowID": -1,
+  "Teur": "מסמך הפרסום המלא",
+  "DocName": "מסמך הפרסום המלא.pdf",
+  "UpdateDate": "2026-12-07T12:11:42.277+02:00",
+  "Url": null,
+  "MahutMismachID": 0,
+  "PirsumType": 2
+ },
+ "ShowStatusMapa": null
+}

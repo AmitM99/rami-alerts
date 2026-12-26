@@ -1,0 +1,432 @@
+[
+ {
+  "TableID": 215,
+  "TableName": "סוג מכרז",
+  "Code": 8,
+  "Value": "דיור במחיר מופחת",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 1,
+  "OrderBy": 3
+ },
+ {
+  "TableID": 215,
+  "TableName": "סוג מכרז",
+  "Code": 6,
+  "Value": "דיור להשכרה",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 1,
+  "OrderBy": 9
+ },
+ {
+  "TableID": 215,
+  "TableName": "סוג מכרז",
+  "Code": 2,
+  "Value": "הרשמה והגרלה",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 1,
+  "OrderBy": 7
+ },
+ {
+  "TableID": 215,
+  "TableName": "סוג מכרז",
+  "Code": 7,
+  "Value": "מחיר למשתכן",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 0,
+  "OrderBy": 8
+ },
+ {
+  "TableID": 215,
+  "TableName": "סוג מכרז",
+  "Code": 5,
+  "Value": "מחיר מטרה",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 1,
+  "OrderBy": 2
+ },
+ {
+  "TableID": 215,
+  "TableName": "סוג מכרז",
+  "Code": 9,
+  "Value": "מכרז ייזום",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 1,
+  "OrderBy": 4
+ },
+ {
+  "TableID": 215,
+  "TableName": "סוג מכרז",
+  "Code": 3,
+  "Value": "מכרז למגרש בלתי מסוים",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 1,
+  "OrderBy": 5
+ },
+ {
+  "TableID": 215,
+  "TableName": "סוג מכרז",
+  "Code": 1,
+  "Value": "מכרז פומבי רגיל",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 1,
+  "OrderBy": 1
+ },
+ {
+  "TableID": 215,
+  "TableName": "סוג מכרז",
+  "Code": 11,
+  "Value": "מכרזי החברה לפיתוח עכו ",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 1,
+  "OrderBy": 11
+ },
+ {
+  "TableID": 215,
+  "TableName": "סוג מכרז",
+  "Code": 10,
+  "Value": "מכרזי עמידר",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 1,
+  "OrderBy": 10
+ },
+ {
+  "TableID": 215,
+  "TableName": "סוג מכרז",
+  "Code": 4,
+  "Value": "קדימות על פי עדיפות",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 1,
+  "OrderBy": 6
+ },
+ {
+  "TableID": 66,
+  "TableName": "מרחבים",
+  "Code": 0,
+  "Value": "מטה הרשות",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 0,
+  "OrderBy": 0
+ },
+ {
+  "TableID": 66,
+  "TableName": "מרחבים",
+  "Code": 1,
+  "Value": "ירושלים",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 0,
+  "OrderBy": 0
+ },
+ {
+  "TableID": 66,
+  "TableName": "מרחבים",
+  "Code": 2,
+  "Value": "צפון",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 0,
+  "OrderBy": 0
+ },
+ {
+  "TableID": 66,
+  "TableName": "מרחבים",
+  "Code": 3,
+  "Value": "חיפה",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 0,
+  "OrderBy": 0
+ },
+ {
+  "TableID": 66,
+  "TableName": "מרחבים",
+  "Code": 4,
+  "Value": "מרכז",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 0,
+  "OrderBy": 0
+ },
+ {
+  "TableID": 66,
+  "TableName": "מרחבים",
+  "Code": 5,
+  "Value": "תל אביב",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 0,
+  "OrderBy": 0
+ },
+ {
+  "TableID": 66,
+  "TableName": "מרחבים",
+  "Code": 6,
+  "Value": "דרום",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 0,
+  "OrderBy": 0
+ },
+ {
+  "TableID": 66,
+  "TableName": "מרחבים",
+  "Code": 7,
+  "Value": "יו\"ש",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 0,
+  "OrderBy": 0
+ },
+ {
+  "TableID": 66,
+  "TableName": "מרחבים",
+  "Code": 8,
+  "Value": "עזה",
+  "Group": null,
+  "Status": 0,
+  "MichrazPail": 0,
+  "OrderBy": 0
+ },
+ {
+  "TableID": 318,
+  "TableName": "ייעוד מכרז",
+  "Code": 99,
+  "Value": "אחר",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 0,
+  "OrderBy": 0
+ },
+ {
+  "TableID": 318,
+  "TableName": "ייעוד מכרז",
+  "Code": 6,
+  "Value": "אנרגיה מתחדשת",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 0,
+  "OrderBy": 0
+ },
+ {
+  "TableID": 318,
+  "TableName": "ייעוד מכרז",
+  "Code": 2,
+  "Value": "בנייה נמוכה/צמודת קרקע",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 0,
+  "OrderBy": 0
+ },
+ {
+  "TableID": 318,
+  "TableName": "ייעוד מכרז",
+  "Code": 1,
+  "Value": "בנייה רוויה",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 0,
+  "OrderBy": 0
+ },
+ {
+  "TableID": 318,
+  "TableName": "ייעוד מכרז",
+  "Code": 3,
+  "Value": "דיור מוגן",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 0,
+  "OrderBy": 0
+ },
+ {
+  "TableID": 318,
+  "TableName": "ייעוד מכרז",
+  "Code": 5,
+  "Value": "כריה וחציבה",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 0,
+  "OrderBy": 0
+ },
+ {
+  "TableID": 318,
+  "TableName": "ייעוד מכרז",
+  "Code": 7,
+  "Value": "תחנת כוח",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 0,
+  "OrderBy": 0
+ },
+ {
+  "TableID": 318,
+  "TableName": "ייעוד מכרז",
+  "Code": 4,
+  "Value": "תעסוקה (תעשייה, מסחר, תיירות ושימושים כלכלים נוספים)",
+  "Group": null,
+  "Status": 1,
+  "MichrazPail": 0,
+  "OrderBy": 0
+ },
+ {
+  "TableID": -2,
+  "TableName": "אוכלוסיות",
+  "Code": 1,
+  "Value": "אנשים עם מוגבלות",
+  "Group": null,
+  "Status": 0,
+  "MichrazPail": 0,
+  "OrderBy": 1
+ },
+ {
+  "TableID": -2,
+  "TableName": "אוכלוסיות",
+  "Code": 8,
+  "Value": "חיילי מילואים לוחמים בני מקום תושבי היישוב",
+  "Group": null,
+  "Status": 0,
+  "MichrazPail": 0,
+  "OrderBy": 2
+ },
+ {
+  "TableID": -2,
+  "TableName": "אוכלוסיות",
+  "Code": 10,
+  "Value": "חיילי מילואים לוחמים בני מקום תושבי המועצה",
+  "Group": null,
+  "Status": 0,
+  "MichrazPail": 0,
+  "OrderBy": 3
+ },
+ {
+  "TableID": -2,
+  "TableName": "אוכלוסיות",
+  "Code": 11,
+  "Value": "חיילי מילואים לוחמים בני מקום",
+  "Group": null,
+  "Status": 0,
+  "MichrazPail": 0,
+  "OrderBy": 4
+ },
+ {
+  "TableID": -2,
+  "TableName": "אוכלוסיות",
+  "Code": 7,
+  "Value": "חיילי מילואים לוחמים",
+  "Group": null,
+  "Status": 0,
+  "MichrazPail": 0,
+  "OrderBy": 5
+ },
+ {
+  "TableID": -2,
+  "TableName": "אוכלוסיות",
+  "Code": 9,
+  "Value": "חיילי מילואים פעילים בני מקום תושבי היישוב",
+  "Group": null,
+  "Status": 0,
+  "MichrazPail": 0,
+  "OrderBy": 6
+ },
+ {
+  "TableID": -2,
+  "TableName": "אוכלוסיות",
+  "Code": 12,
+  "Value": "חיילי מילואים פעילים בני מקום תושבי המועצה",
+  "Group": null,
+  "Status": 0,
+  "MichrazPail": 0,
+  "OrderBy": 7
+ },
+ {
+  "TableID": -2,
+  "TableName": "אוכלוסיות",
+  "Code": 13,
+  "Value": "חיילי מילואים פעילים בני מקום",
+  "Group": null,
+  "Status": 0,
+  "MichrazPail": 0,
+  "OrderBy": 8
+ },
+ {
+  "TableID": -2,
+  "TableName": "אוכלוסיות",
+  "Code": 6,
+  "Value": "חיילי מילואים",
+  "Group": null,
+  "Status": 0,
+  "MichrazPail": 0,
+  "OrderBy": 9
+ },
+ {
+  "TableID": -2,
+  "TableName": "אוכלוסיות",
+  "Code": 4,
+  "Value": "בני מיעוטים מומלצי כוחות הביטחון (בעבר ובהווה)",
+  "Group": null,
+  "Status": 0,
+  "MichrazPail": 0,
+  "OrderBy": 10
+ },
+ {
+  "TableID": -2,
+  "TableName": "אוכלוסיות",
+  "Code": 14,
+  "Value": "בני מקום תושבי היישוב",
+  "Group": null,
+  "Status": 0,
+  "MichrazPail": 0,
+  "OrderBy": 11
+ },
+ {
+  "TableID": -2,
+  "TableName": "אוכלוסיות",
+  "Code": 15,
+  "Value": "בני מקום תושבי המועצה",
+  "Group": null,
+  "Status": 0,
+  "MichrazPail": 0,
+  "OrderBy": 12
+ },
+ {
+  "TableID": -2,
+  "TableName": "אוכלוסיות",
+  "Code": 16,
+  "Value": "בני מקום",
+  "Group": null,
+  "Status": 0,
+  "MichrazPail": 0,
+  "OrderBy": 14
+ },
+ {
+  "TableID": -2,
+  "TableName": "אוכלוסיות",
+  "Code": 3,
+  "Value": "חסרי דיור",
+  "Group": null,
+  "Status": 0,
+  "MichrazPail": 0,
+  "OrderBy": 15
+ },
+ {
+  "TableID": -2,
+  "TableName": "אוכלוסיות",
+  "Code": 5,
+  "Value": "כלל הציבור",
+  "Group": null,
+  "Status": 0,
+  "MichrazPail": 0,
+  "OrderBy": 16
+ }
+]

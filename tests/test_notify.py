@@ -1,0 +1,56 @@
+from dataclasses import replace
+
+from rami_alerts.collect import collect
+from rami_alerts.models import Profile
+from rami_alerts.notify import CARD_LIMIT, matches, plan
+
+from conftest import NOW
+
+
+def deliver(db, outgoing):
+    for message in outgoing:
+        for tender_id, kind in message.marks:
+            db.mark_sent(7, tender_id, kind)
+
+
+def test_first_delivery_is_capped_and_not_repeated(client, db):
+    collect(client, db)
+    first = plan(db, 7, Profile(), 0, NOW)
+    assert len(first) >= CARD_LIMIT + 1
+    assert all(len(m.text) <= 4096 for m in first)
+    deliver(db, first)
+    again = plan(db, 7, Profile(), db.last_change_id(), NOW)
+    deliver(db, again)
+    assert plan(db, 7, Profile(), db.last_change_id(), NOW) == []
+
+
+def test_changes_only_for_tenders_already_sent(client, db):
+    collect(client, db)
+    profile = Profile()
+    deliver(db, plan(db, 7, profile, 0, NOW))
+    deliver(db, plan(db, 7, profile, 0, NOW))
+    target = matches(db, profile, NOW)[-1][0]
+    db.save_tender(replace(target, closes="2027-12-01T12:00:00+02:00"), details_fetched=False)
+    db.add_change(target.id, "closes", target.closes, "2027-12-01T12:00:00+02:00")
+    db.add_change(999, "booklet", None, "x")
+    (message,) = plan(db, 7, profile, 0, NOW)
+    assert "01.12.2027" in message.text and message.text.count("•") == 1
+
+
+def test_closing_soon_reminder_is_sent_once(client, db):
+    collect(client, db)
+    target = next(t for t, _ in matches(db, Profile(), NOW))
+    db.save_tender(replace(target, closes="2026-12-28T12:00:00+02:00"), details_fetched=False)
+    for tender, _ in matches(db, Profile(), NOW):
+        db.mark_sent(7, tender.id, "new")
+    reminder = plan(db, 7, Profile(), db.last_change_id(), NOW)
+    assert "נסגרים" in reminder[0].text
+    deliver(db, reminder)
+    assert plan(db, 7, Profile(), db.last_change_id(), NOW) == []
+
+
+def test_delete_user_removes_all_data(db):
+    db.save_profile(7, Profile(reservist=True))
+    db.mark_sent(7, 1, "new")
+    db.delete_user(7)
+    assert db.profile(7) is None and not db.was_sent(7, 1, "new")

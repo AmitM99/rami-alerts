@@ -1,0 +1,680 @@
+{
+ "MichrazID": 20220226,
+ "MichrazName": "226/2022",
+ "KodMerchav": 3,
+ "MaxToWin": 1,
+ "StatusMichraz": 1,
+ "KodYeudMichraz": 1,
+ "KodYeshuv": 944,
+ "YechidotDiur": 40,
+ "Shchuna": "רח' אבו סיף",
+ "KodTzuratHaknaya": 2,
+ "PirsumDate": "2022-07-18T00:00:00+03:00",
+ "PtichaDate": "2027-01-25T00:00:00+02:00",
+ "SgiraDate": "2027-03-22T12:00:00+02:00",
+ "VaadaDate": null,
+ "HagralaDate": null,
+ "SiyurDate": null,
+ "KodSugMichraz": 1,
+ "SchumHishtatfut": 0.0,
+ "KodTashlum": 9,
+ "UpdateDate": "2026-12-15T12:20:11.127+02:00",
+ "HagashaMekuvenet": true,
+ "MatziaCanLimit": false,
+ "KlitatHatzaotMode": 3,
+ "RashutPituach": 0,
+ "MechirWithAgorot": false,
+ "MaxHatzaot": 10,
+ "CheckArvutMode": 2,
+ "KhalYaadRashi": 1,
+ "Uchlusiyot": [
+  6,
+  16,
+  3,
+  4,
+  5
+ ],
+ "MechirSafMichraz": 211195.0,
+ "TokefArvut": "2024-04-13T00:00:00+03:00",
+ "TokefArvutSarvan": "2024-06-13T00:00:00+03:00",
+ "SumArvutSarvan": null,
+ "MinMishtatfim": null,
+ "MechirSafType": 3,
+ "KlitaDate": "2022-07-25T10:06:11.56+03:00",
+ "StatusMichrazMurchav": 1,
+ "SchumArvut": 41000,
+ "isSC": 0,
+ "KayamSivsud": 2,
+ "DivurPirsum": 0,
+ "ChelkiyutShava": null,
+ "DivurTotzaot": null,
+ "Divur": null,
+ "SugMechirMufchat": 0,
+ "ReadyForHagasha": null,
+ "SugTacharut": 1,
+ "mpHatzaaotMichraz": [],
+ "Tik": [
+  {
+   "MichrazID": 20220226,
+   "TikID": "0000800009633",
+   "MitchamName": "10",
+   "Shetach": 506,
+   "ShetachBniya": 0,
+   "Kibolet": 4,
+   "HotzaotPituach": 337904,
+   "MechirSaf": 212283.0,
+   "mechirShuma": 832483,
+   "SchumArvut": 41000,
+   "ShemZoche": null,
+   "SchumZchiya": null,
+   "TmuraMufchetet": 0,
+   "MechirMaximum": null,
+   "TochnitMigrash": [
+    {
+     "MichrazID": 20220226,
+     "TikID": "0000800009633",
+     "Tochnit": "ג/10068",
+     "MigrashName": "10        ",
+     "TochnitMigrashID": 305400
+    }
+   ],
+   "mpHatzaaotMitcham": [],
+   "GushHelka": [
+    {
+     "id": 284452,
+     "MichrazID": 20220226,
+     "TikID": "0000800009633",
+     "Gush": "10474",
+     "Helka": "31"
+    }
+   ]
+  },
+  {
+   "MichrazID": 20220226,
+   "TikID": "0000800009632",
+   "MitchamName": "11",
+   "Shetach": 506,
+   "ShetachBniya": 0,
+   "Kibolet": 4,
+   "HotzaotPituach": 337904,
+   "MechirSaf": 212283.0,
+   "mechirShuma": 832483,
+   "SchumArvut": 41000,
+   "ShemZoche": null,
+   "SchumZchiya": null,
+   "TmuraMufchetet": 0,
+   "MechirMaximum": null,
+   "TochnitMigrash": [
+    {
+     "MichrazID": 20220226,
+     "TikID": "0000800009632",
+     "Tochnit": "ג/10068",
+     "MigrashName": "11        ",
+     "TochnitMigrashID": 305399
+    }
+   ],
+   "mpHatzaaotMitcham": [],
+   "GushHelka": [
+    {
+     "id": 284451,
+     "MichrazID": 20220226,
+     "TikID": "0000800009632",
+     "Gush": "10474",
+     "Helka": "31"
+    }
+   ]
+  },
+  {
+   "MichrazID": 20220226,
+   "TikID": "0000800009630",
+   "MitchamName": "13",
+   "Shetach": 506,
+   "ShetachBniya": 0,
+   "Kibolet": 4,
+   "HotzaotPituach": 337904,
+   "MechirSaf": 212283.0,
+   "mechirShuma": 832483,
+   "SchumArvut": 41000,
+   "ShemZoche": null,
+   "SchumZchiya": null,
+   "TmuraMufchetet": 0,
+   "MechirMaximum": null,
+   "TochnitMigrash": [
+    {
+     "MichrazID": 20220226,
+     "TikID": "0000800009630",
+     "Tochnit": "ג/10068",
+     "MigrashName": "13        ",
+     "TochnitMigrashID": 305398
+    }
+   ],
+   "mpHatzaaotMitcham": [],
+   "GushHelka": [
+    {
+     "id": 284450,
+     "MichrazID": 20220226,
+     "TikID": "0000800009630",
+     "Gush": "10474",
+     "Helka": "31"
+    }
+   ]
+  },
+  {
+   "MichrazID": 20220226,
+   "TikID": "0000800009640",
+   "MitchamName": "13",
+   "Shetach": 545,
+   "ShetachBniya": 0,
+   "Kibolet": 4,
+   "HotzaotPituach": 348332,
+   "MechirSaf": 242585.0,
+   "mechirShuma": 951315,
+   "SchumArvut": 47000,
+   "ShemZoche": null,
+   "SchumZchiya": null,
+   "TmuraMufchetet": 0,
+   "MechirMaximum": null,
+   "TochnitMigrash": [
+    {
+     "MichrazID": 20220226,
+     "TikID": "0000800009640",
+     "Tochnit": "257-0360602",
+     "MigrashName": "13        ",
+     "TochnitMigrashID": 305402
+    }
+   ],
+   "mpHatzaaotMitcham": [],
+   "GushHelka": [
+    {
+     "id": 284454,
+     "MichrazID": 20220226,
+     "TikID": "0000800009640",
+     "Gush": "10474",
+     "Helka": "31"
+    }
+   ]
+  },
+  {
+   "MichrazID": 20220226,
+   "TikID": "0000800011869",
+   "MitchamName": "14",
+   "Shetach": 509,
+   "ShetachBniya": 0,
+   "Kibolet": 4,
+   "HotzaotPituach": 338864,
+   "MechirSaf": 213915.0,
+   "mechirShuma": 838884,
+   "SchumArvut": 41000,
+   "ShemZoche": null,
+   "SchumZchiya": null,
+   "TmuraMufchetet": 0,
+   "MechirMaximum": null,
+   "TochnitMigrash": [
+    {
+     "MichrazID": 20220226,
+     "TikID": "0000800011869",
+     "Tochnit": "ג/10068",
+     "MigrashName": "14        ",
+     "TochnitMigrashID": 305403
+    }
+   ],
+   "mpHatzaaotMitcham": [],
+   "GushHelka": [
+    {
+     "id": 284455,
+     "MichrazID": 20220226,
+     "TikID": "0000800011869",
+     "Gush": "10474",
+     "Helka": "31"
+    }
+   ]
+  },
+  {
+   "MichrazID": 20220226,
+   "TikID": "0000800009639",
+   "MitchamName": "15",
+   "Shetach": 504,
+   "ShetachBniya": 0,
+   "Kibolet": 4,
+   "HotzaotPituach": 337264,
+   "MechirSaf": 211195.0,
+   "mechirShuma": 828216,
+   "SchumArvut": 41000,
+   "ShemZoche": null,
+   "SchumZchiya": null,
+   "TmuraMufchetet": 0,
+   "MechirMaximum": null,
+   "TochnitMigrash": [
+    {
+     "MichrazID": 20220226,
+     "TikID": "0000800009639",
+     "Tochnit": "ג/10068",
+     "MigrashName": "15        ",
+     "TochnitMigrashID": 305401
+    }
+   ],
+   "mpHatzaaotMitcham": [],
+   "GushHelka": [
+    {
+     "id": 284453,
+     "MichrazID": 20220226,
+     "TikID": "0000800009639",
+     "Gush": "10474",
+     "Helka": "31"
+    }
+   ]
+  },
+  {
+   "MichrazID": 20220226,
+   "TikID": "0000800009627",
+   "MitchamName": "16",
+   "Shetach": 506,
+   "ShetachBniya": 0,
+   "Kibolet": 4,
+   "HotzaotPituach": 337904,
+   "MechirSaf": 228193.0,
+   "mechirShuma": 894876,
+   "SchumArvut": 44000,
+   "ShemZoche": null,
+   "SchumZchiya": null,
+   "TmuraMufchetet": 0,
+   "MechirMaximum": null,
+   "TochnitMigrash": [
+    {
+     "MichrazID": 20220226,
+     "TikID": "0000800009627",
+     "Tochnit": "ג/10068",
+     "MigrashName": "16        ",
+     "TochnitMigrashID": 305397
+    }
+   ],
+   "mpHatzaaotMitcham": [],
+   "GushHelka": [
+    {
+     "id": 284449,
+     "MichrazID": 20220226,
+     "TikID": "0000800009627",
+     "Gush": "10474",
+     "Helka": "31"
+    }
+   ]
+  },
+  {
+   "MichrazID": 20220226,
+   "TikID": "0000800009626",
+   "MitchamName": "7",
+   "Shetach": 516,
+   "ShetachBniya": 0,
+   "Kibolet": 4,
+   "HotzaotPituach": 341103,
+   "MechirSaf": 227313.0,
+   "mechirShuma": 891425,
+   "SchumArvut": 44000,
+   "ShemZoche": null,
+   "SchumZchiya": null,
+   "TmuraMufchetet": 0,
+   "MechirMaximum": null,
+   "TochnitMigrash": [
+    {
+     "MichrazID": 20220226,
+     "TikID": "0000800009626",
+     "Tochnit": "ג/10068",
+     "MigrashName": "7         ",
+     "TochnitMigrashID": 305396
+    }
+   ],
+   "mpHatzaaotMitcham": [],
+   "GushHelka": [
+    {
+     "id": 284448,
+     "MichrazID": 20220226,
+     "TikID": "0000800009626",
+     "Gush": "10474",
+     "Helka": "31"
+    }
+   ]
+  },
+  {
+   "MichrazID": 20220226,
+   "TikID": "0000800009625",
+   "MitchamName": "8",
+   "Shetach": 515,
+   "ShetachBniya": 0,
+   "Kibolet": 4,
+   "HotzaotPituach": 340783,
+   "MechirSaf": 216962.0,
+   "mechirShuma": 850830,
+   "SchumArvut": 42000,
+   "ShemZoche": null,
+   "SchumZchiya": null,
+   "TmuraMufchetet": 0,
+   "MechirMaximum": null,
+   "TochnitMigrash": [
+    {
+     "MichrazID": 20220226,
+     "TikID": "0000800009625",
+     "Tochnit": "ג/10068",
+     "MigrashName": "8         ",
+     "TochnitMigrashID": 305395
+    }
+   ],
+   "mpHatzaaotMitcham": [],
+   "GushHelka": [
+    {
+     "id": 284447,
+     "MichrazID": 20220226,
+     "TikID": "0000800009625",
+     "Gush": "10474",
+     "Helka": "31"
+    }
+   ]
+  },
+  {
+   "MichrazID": 20220226,
+   "TikID": "0000800009624",
+   "MitchamName": "9",
+   "Shetach": 507,
+   "ShetachBniya": 0,
+   "Kibolet": 4,
+   "HotzaotPituach": 338223,
+   "MechirSaf": 212827.0,
+   "mechirShuma": 834617,
+   "SchumArvut": 41000,
+   "ShemZoche": null,
+   "SchumZchiya": null,
+   "TmuraMufchetet": 0,
+   "MechirMaximum": null,
+   "TochnitMigrash": [
+    {
+     "MichrazID": 20220226,
+     "TikID": "0000800009624",
+     "Tochnit": "ג/10068",
+     "MigrashName": "9         ",
+     "TochnitMigrashID": 305394
+    }
+   ],
+   "mpHatzaaotMitcham": [],
+   "GushHelka": [
+    {
+     "id": 284446,
+     "MichrazID": 20220226,
+     "TikID": "0000800009624",
+     "Gush": "10474",
+     "Helka": "31"
+    }
+   ]
+  }
+ ],
+ "MichrazDocList": [
+  {
+   "MichrazID": 20220226,
+   "Size": null,
+   "FileType": "application/pdf",
+   "RowID": 141400,
+   "Teur": "פרסום דחיית מועדים",
+   "DocName": "פרסום דחיית מועדים.pdf",
+   "UpdateDate": "2026-12-15T00:00:00+02:00",
+   "Url": null,
+   "MahutMismachID": 0,
+   "PirsumType": 3
+  },
+  {
+   "MichrazID": 20220226,
+   "Size": null,
+   "FileType": "application/pdf",
+   "RowID": 141401,
+   "Teur": "פרסום דחיית מועדים",
+   "DocName": "פרסום דחיית מועדים.pdf",
+   "UpdateDate": "2026-10-05T00:00:00+03:00",
+   "Url": null,
+   "MahutMismachID": 0,
+   "PirsumType": 3
+  },
+  {
+   "MichrazID": 20220226,
+   "Size": null,
+   "FileType": "application/pdf",
+   "RowID": 141402,
+   "Teur": "פרסום דחיית מועדים",
+   "DocName": "פרסום דחיית מועדים.pdf",
+   "UpdateDate": "2026-06-14T00:00:00+03:00",
+   "Url": null,
+   "MahutMismachID": 0,
+   "PirsumType": 3
+  },
+  {
+   "MichrazID": 20220226,
+   "Size": null,
+   "FileType": "application/pdf",
+   "RowID": 141403,
+   "Teur": "פרסום דחיית מועדים",
+   "DocName": "פרסום דחיית מועדים.pdf",
+   "UpdateDate": "2026-02-15T00:00:00+02:00",
+   "Url": null,
+   "MahutMismachID": 0,
+   "PirsumType": 3
+  },
+  {
+   "MichrazID": 20220226,
+   "Size": null,
+   "FileType": "application/pdf",
+   "RowID": 141404,
+   "Teur": "פרסום דחיית מועדים",
+   "DocName": "פרסום דחיית מועדים.pdf",
+   "UpdateDate": "2025-11-13T00:00:00+02:00",
+   "Url": null,
+   "MahutMismachID": 0,
+   "PirsumType": 3
+  },
+  {
+   "MichrazID": 20220226,
+   "Size": null,
+   "FileType": "application/pdf",
+   "RowID": 141405,
+   "Teur": "פרסום דחיית מועדים",
+   "DocName": "פרסום דחיית מועדים.pdf",
+   "UpdateDate": "2025-07-14T00:00:00+03:00",
+   "Url": null,
+   "MahutMismachID": 0,
+   "PirsumType": 3
+  },
+  {
+   "MichrazID": 20220226,
+   "Size": null,
+   "FileType": "application/pdf",
+   "RowID": 141406,
+   "Teur": "פרסום דחיית מועדים",
+   "DocName": "פרסום דחיית מועדים.pdf",
+   "UpdateDate": "2025-03-18T00:00:00+02:00",
+   "Url": null,
+   "MahutMismachID": 0,
+   "PirsumType": 3
+  },
+  {
+   "MichrazID": 20220226,
+   "Size": null,
+   "FileType": "application/pdf",
+   "RowID": 141407,
+   "Teur": "פרסום דחיית מועדים",
+   "DocName": "פרסום דחיית מועדים.pdf",
+   "UpdateDate": "2024-12-19T00:00:00+02:00",
+   "Url": null,
+   "MahutMismachID": 0,
+   "PirsumType": 3
+  },
+  {
+   "MichrazID": 20220226,
+   "Size": null,
+   "FileType": "application/pdf",
+   "RowID": 141408,
+   "Teur": "פרסום דחיית מועדים",
+   "DocName": "פרסום דחיית מועדים.pdf",
+   "UpdateDate": "2024-09-10T00:00:00+03:00",
+   "Url": null,
+   "MahutMismachID": 0,
+   "PirsumType": 3
+  },
+  {
+   "MichrazID": 20220226,
+   "Size": null,
+   "FileType": "application/pdf",
+   "RowID": 141409,
+   "Teur": "פרסום דחיית מועדים",
+   "DocName": "פרסום דחיית מועדים.pdf",
+   "UpdateDate": "2024-06-09T00:00:00+03:00",
+   "Url": null,
+   "MahutMismachID": 0,
+   "PirsumType": 3
+  },
+  {
+   "MichrazID": 20220226,
+   "Size": null,
+   "FileType": "application/pdf",
+   "RowID": 141410,
+   "Teur": "פרסום דחיית מועדים",
+   "DocName": "פרסום דחיית מועדים.pdf",
+   "UpdateDate": "2024-03-07T00:00:00+02:00",
+   "Url": null,
+   "MahutMismachID": 0,
+   "PirsumType": 3
+  },
+  {
+   "MichrazID": 20220226,
+   "Size": null,
+   "FileType": "application/pdf",
+   "RowID": 141411,
+   "Teur": "פרסום דחיית מועדים",
+   "DocName": "פרסום דחיית מועדים.pdf",
+   "UpdateDate": "2023-12-13T00:00:00+02:00",
+   "Url": null,
+   "MahutMismachID": 0,
+   "PirsumType": 3
+  },
+  {
+   "MichrazID": 20220226,
+   "Size": null,
+   "FileType": "application/pdf",
+   "RowID": 141412,
+   "Teur": "פרסום דחיית מועדים",
+   "DocName": "פרסום דחיית מועדים.pdf",
+   "UpdateDate": "2023-11-09T00:00:00+02:00",
+   "Url": null,
+   "MahutMismachID": 0,
+   "PirsumType": 3
+  },
+  {
+   "MichrazID": 20220226,
+   "Size": null,
+   "FileType": "application/pdf",
+   "RowID": 141413,
+   "Teur": "פרסום דחיית מועדים",
+   "DocName": "פרסום דחיית מועדים.pdf",
+   "UpdateDate": "2023-10-22T00:00:00+03:00",
+   "Url": null,
+   "MahutMismachID": 0,
+   "PirsumType": 3
+  },
+  {
+   "MichrazID": 20220226,
+   "Size": null,
+   "FileType": "application/pdf",
+   "RowID": 141414,
+   "Teur": "פרסום דחיית מועדים",
+   "DocName": "פרסום דחיית מועדים.pdf",
+   "UpdateDate": "2023-08-01T00:00:00+03:00",
+   "Url": null,
+   "MahutMismachID": 0,
+   "PirsumType": 3
+  },
+  {
+   "MichrazID": 20220226,
+   "Size": null,
+   "FileType": "application/pdf",
+   "RowID": 141415,
+   "Teur": "פרסום דחיית מועדים",
+   "DocName": "פרסום דחיית מועדים.pdf",
+   "UpdateDate": "2023-04-23T00:00:00+03:00",
+   "Url": null,
+   "MahutMismachID": 0,
+   "PirsumType": 3
+  },
+  {
+   "MichrazID": 20220226,
+   "Size": null,
+   "FileType": "application/pdf",
+   "RowID": 141416,
+   "Teur": "פרסום דחיית מועדים",
+   "DocName": "פרסום דחיית מועדים.pdf",
+   "UpdateDate": "2023-02-02T00:00:00+02:00",
+   "Url": null,
+   "MahutMismachID": 0,
+   "PirsumType": 3
+  },
+  {
+   "MichrazID": 20220226,
+   "Size": null,
+   "FileType": "application/pdf",
+   "RowID": 141417,
+   "Teur": "עדכון ודחיית מועדים",
+   "DocName": "עדכון ודחיית מועדים.pdf",
+   "UpdateDate": "2022-12-28T00:00:00+02:00",
+   "Url": null,
+   "MahutMismachID": 0,
+   "PirsumType": 3
+  },
+  {
+   "MichrazID": 20220226,
+   "Size": null,
+   "FileType": "application/pdf",
+   "RowID": 141418,
+   "Teur": "פרסום דחיית מועדים",
+   "DocName": "פרסום דחיית מועדים.pdf",
+   "UpdateDate": "2022-10-19T00:00:00+03:00",
+   "Url": null,
+   "MahutMismachID": 0,
+   "PirsumType": 3
+  },
+  {
+   "MichrazID": 20220226,
+   "Size": null,
+   "FileType": "application/pdf",
+   "RowID": 141419,
+   "Teur": "פרסום ראשון",
+   "DocName": "פרסום ראשון.pdf",
+   "UpdateDate": "2022-07-18T00:00:00+03:00",
+   "Url": null,
+   "MahutMismachID": 0,
+   "PirsumType": 3
+  }
+ ],
+ "MessageDetails": {
+  "messageCode": 2,
+  "messageText": "המכרז טרם נפתח להגשת הצעות",
+  "messageTextShort": null,
+  "messageType": "\u0000"
+ },
+ "MichrazLinks": [
+  {
+   "url": "https://apps.land.gov.il/TabaSearch/#/Plans?planNumber=3003615,3009184",
+   "DisplayText": "מאגר תוכניות בניין עיר",
+   "CssClass": "icon-taba"
+  }
+ ],
+ "Comments": [
+  "באחריות המציעים להתעדכן בכל שינוי ו/או הבהרה ו/או עדכון במכרז באתר רמ\"י עד למועד האחרון להגשת ההצעות.",
+  "כל הצעה למכרז זה, אשר תוגש במערכת המכרזים המקוונת באמצעות אותה ההזדהות בממשל זמין, תעדכן את קודמתה."
+ ],
+ "MichrazFullDocument": {
+  "MichrazID": 20220226,
+  "Size": 2124256,
+  "FileType": "application/pdf",
+  "RowID": -1,
+  "Teur": "מסמך הפרסום המלא",
+  "DocName": "מסמך הפרסום המלא.pdf",
+  "UpdateDate": "2026-12-15T12:20:22.497+02:00",
+  "Url": null,
+  "MahutMismachID": 0,
+  "PirsumType": 2
+ },
+ "ShowStatusMapa": null
+}

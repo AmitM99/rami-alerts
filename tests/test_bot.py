@@ -1,0 +1,95 @@
+"""Drive the handlers with a stand-in for Telegram."""
+
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
+import pytest
+from telegram.error import Forbidden, TimedOut
+
+from rami_alerts import bot, texts
+from rami_alerts.collect import collect
+from rami_alerts.models import Profile
+
+
+@pytest.fixture
+def context(db):
+    application = SimpleNamespace(bot_data={"db": db})
+    return SimpleNamespace(application=application, user_data={}, bot=AsyncMock())
+
+
+@pytest.fixture
+def chat():
+    return SimpleNamespace(id=7, send_message=AsyncMock())
+
+
+def update(chat, data=None, text=None):
+    query = data and SimpleNamespace(data=data, answer=AsyncMock(), edit_message_text=AsyncMock(),
+                                     edit_message_reply_markup=AsyncMock())
+    message = text and SimpleNamespace(text=text)
+    return SimpleNamespace(effective_chat=chat, callback_query=query, effective_message=message)
+
+
+def sent(chat):
+    return [call.args[0] for call in chat.send_message.call_args_list]
+
+
+async def test_wizard_end_to_end(client, db, context, chat):
+    collect(client, db)
+    for data in ("w:begin", "t:about:reservist", "n:about"):
+        await bot.on_button(update(chat, data), context)
+    await bot.on_text(update(chat, text="באר שבע"), context)
+    button = chat.send_message.call_args.kwargs["reply_markup"].inline_keyboard[0][0]
+    await bot.on_button(update(chat, button.callback_data), context)
+    for data in ("t:places:2", "n:places", "t:purposes:2", "n:purposes", "n:kinds",
+                 "v:budget:0", "v:area:250"):
+        await bot.on_button(update(chat, data), context)
+
+    profile = db.profile(7)
+    assert profile.reservist and profile.home_town and profile.regions == [2]
+    assert (profile.purposes, profile.budget, profile.min_area) == ([2], None, 250)
+    assert "draft" not in context.user_data
+    assert any("הפרופיל שלך" in text for text in sent(chat))
+
+
+async def test_stale_button_is_rejected(db, context, chat):
+    await bot.on_button(update(chat, "n:budget"), context)
+    assert sent(chat) == [texts.EXPIRED]
+
+
+async def test_stop_asks_then_deletes(db, context, chat):
+    db.save_profile(7, Profile())
+    await bot.stop(update(chat), context)
+    assert db.profile(7) is not None
+    await bot.on_button(update(chat, "s:yes"), context)
+    assert db.profile(7) is None
+
+
+async def test_blocked_user_is_deleted(client, db, context):
+    collect(client, db)
+    db.save_profile(7, Profile())
+    context.bot.send_message.side_effect = Forbidden("blocked")
+    await bot.deliver(context)
+    assert db.profile(7) is None
+
+
+async def test_failed_send_is_retried_next_time(client, db, context):
+    collect(client, db)
+    db.save_profile(7, Profile())
+    context.bot.send_message.side_effect = TimedOut()
+    await bot.deliver(context)
+    context.bot.send_message.side_effect = None
+    context.bot.send_message.reset_mock()
+    await bot.deliver(context)
+    assert context.bot.send_message.await_count > 1
+
+
+def test_callback_data_fits_telegram_limit():
+    for step in bot.STEPS:
+        for row in bot.keyboard(step, Profile()).inline_keyboard:
+            assert all(len(b.callback_data.encode()) <= 64 for b in row)
+
+
+def test_app_builds_with_daily_job(tmp_path):
+    app = bot.build_app("123:fake-token-for-tests", tmp_path / "x.db")
+    assert {job.name for job in app.job_queue.jobs()} == {"daily"}
+    app.bot_data["db"].close()
