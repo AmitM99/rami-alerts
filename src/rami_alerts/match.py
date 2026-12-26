@@ -119,7 +119,7 @@ def _match_lots(profile: Profile, tender: Tender, result: Match) -> bool:
     if profile.budget is not None:
         costs = [lot.total_cost for lot in fitting if lot.total_cost is not None]
         if costs:
-            result.reasons.append(f"מחיר סף ופיתוח מ-{min(costs):,.0f} ₪, בתוך התקציב")
+            result.reasons.append("המחיר בפרסום בתוך התקציב שלך")
         else:
             result.warnings.append("לא פורסם מחיר, אי אפשר לבדוק תקציב")
     if profile.min_area is not None:

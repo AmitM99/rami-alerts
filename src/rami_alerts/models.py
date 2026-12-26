@@ -54,7 +54,8 @@ class Tender:
 
     @property
     def place(self) -> str:
-        return ", ".join(p for p in (self.town, self.neighborhood) if p) or "מיקום לא צוין"
+        parts = dict.fromkeys(p for p in (self.town, self.neighborhood) if p)  # often identical
+        return ", ".join(parts) or "מיקום לא צוין"
 
     @property
     def cheapest_cost(self) -> float | None:
