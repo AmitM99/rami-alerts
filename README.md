@@ -24,7 +24,8 @@ I wanted alerts that take that into account and explain each match, as a free an
 - **Profile wizard** in Hebrew, with buttons: your situation, home town, areas, land use, tender types, budget and plot size.
 - **Explained matches.** Every card lists why it matched, and says so when the source does not publish enough to decide.
 - **Status at a glance.** Open for offers or not yet open, and whether the tender booklet is published.
-- **Alerts** for new tenders, registration opening, booklet publication, postponed deadlines and price changes, plus a reminder before closing.
+- **Filtered lists.** `/list` offers ready-made views with counts: open now, closing within 14 days, with or without a booklet, published in the last 30 days.
+- **Alerts you control.** New tenders, registration opening, booklet publication, date and price changes, and closing reminders 14, 7, 3 or 1 days ahead. `/alerts` picks which ones, the delivery hour (08:00, 13:00 or 19:00) and a saved filter.
 - **Apartments (opt-in).** "Dira BeHanaha" apartments offered without a lottery, lottery news headlines, and `/odds <town>` with the history of past lotteries.
 - **`/stop`** deletes the user's data.
 
@@ -61,7 +62,7 @@ cp .env.example .env    # add a token from @BotFather
 rami-alerts run
 ```
 
-The first start collects all active tenders, which takes about 12 minutes. After that the bot collects once a day at 08:00 Israel time.
+The first start collects all active tenders, which takes about 12 minutes. After that the bot collects once a day at 08:00 Israel time and delivers at each user's chosen hour.
 
 ```bash
 pytest    # runs on captured public responses and a stand-in for Telegram, no network

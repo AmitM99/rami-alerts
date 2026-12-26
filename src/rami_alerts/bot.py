@@ -170,7 +170,7 @@ def settings_keyboard(profile: Profile) -> InlineKeyboardMarkup:
 
     rows = [header(texts.SETTINGS_EVENTS)]
     rows += _rows([toggle(e in profile.events, texts.EVENT_LABELS[e], f"p:event:{e}")
-                   for e in EVENTS])
+                   for e in EVENTS], width=1)  # cut off when two share a row
     rows.append(header(texts.SETTINGS_REMINDERS))
     rows += _rows([toggle(d in profile.reminders, texts.REMINDER_LABELS[d], f"p:remind:{d}")
                    for d in REMINDER_DAYS])
