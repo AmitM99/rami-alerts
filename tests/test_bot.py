@@ -97,7 +97,7 @@ def test_callback_data_fits_telegram_limit():
 
 def test_app_builds_with_daily_job(tmp_path):
     app = bot.build_app("123:fake-token-for-tests", tmp_path / "x.db")
-    assert {job.name for job in app.job_queue.jobs()} == {"daily", "catch-up"}
+    assert {job.name for job in app.job_queue.jobs()} == {"daily", "catch-up", "send-13", "send-19"}
     app.bot_data["db"].close()
 
 
@@ -164,3 +164,24 @@ def test_deleted_profile_is_overwritten_on_disk(tmp_path):
     database.delete_user(7)
     database.close()
     assert b"987654321" not in (tmp_path / "x.db").read_bytes()
+
+
+def test_settings_are_saved_and_forged_values_ignored(client, db, context, chat):
+    collect(client, db)
+    db.save_profile(7, Profile())
+    for data in ("p:event:new", "p:remind:14", "p:hour:19", "p:only:open",
+                 "p:event:zzz", "p:hour:3", "p:remind:999", "p:none"):
+        asyncio.run(bot.on_button(update(chat, data=data), context))
+    saved = db.profile(7)
+    assert "new" not in saved.events and saved.reminders == [3, 14]
+    assert saved.hour == 19 and saved.only_open
+
+
+def test_alerts_wait_for_the_chosen_hour(client, db, context):
+    collect(client, db)
+    db.save_profile(7, Profile(hour=19))
+    asyncio.run(bot.deliver(context))  # the test clock stands at noon
+    context.bot.send_message.assert_not_awaited()
+    db.save_profile(7, Profile(hour=8))
+    asyncio.run(bot.deliver(context))
+    context.bot.send_message.assert_awaited()

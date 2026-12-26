@@ -1,8 +1,9 @@
+from datetime import timedelta
 from dataclasses import replace
 
 from rami_alerts.collect import collect
-from rami_alerts.models import Profile
-from rami_alerts.notify import CARD_LIMIT, matches, new_marks, plan
+from rami_alerts.models import parse_date, Profile
+from rami_alerts.notify import CARD_LIMIT, matches, new_marks, plan, view
 
 from conftest import NOW
 
@@ -85,3 +86,48 @@ def test_open_tenders_come_first(client, db):
     collect(client, db)
     states = [t.is_open(NOW) for t, _ in matches(db, Profile(), NOW)]
     assert states == sorted(states, reverse=True) and True in states and False in states
+
+
+def test_saved_filter_applies_to_list_and_alerts(client, db):
+    collect(client, db)
+    profile = Profile(only_open=True, only_booklet=True)
+    found = matches(db, profile, NOW)
+    assert found and all(t.is_open(NOW) and t.has_booklet for t, _ in found)
+    assert len(found) < len(matches(db, Profile(), NOW))
+
+
+def test_ready_made_lists(client, db):
+    collect(client, db)
+    found = matches(db, Profile(), NOW)
+    assert len(view(found, "booklet", NOW)) + len(view(found, "nobooklet", NOW)) == len(found)
+    soon = [parse_date(t.closes) for t, _ in view(found, "soon", NOW)]
+    assert soon == sorted(soon) and all((c - NOW).days < 14 for c in soon)
+    recent = [parse_date(t.published) for t, _ in view(found, "recent", NOW)]
+    assert recent == sorted(recent, reverse=True) and all((NOW - p).days < 30 for p in recent)
+    assert all(t.is_open(NOW) for t, _ in view(found, "open", NOW))
+
+
+def test_turned_off_events_are_not_sent_and_not_replayed(client, db):
+    collect(client, db)
+    quiet = Profile(events=[], reminders=[])
+    assert plan(db, 7, quiet, db.last_change_id(), NOW) == []
+    assert not [m for m in plan(db, 7, Profile(reminders=[]), db.last_change_id(), NOW)]
+
+
+def test_each_chosen_reminder_distance_is_sent_once(client, db):
+    collect(client, db)
+    target = next(t for t, _ in matches(db, Profile(), NOW)
+                  if 2 <= (parse_date(t.closes) - NOW).days < 7)
+    profile = Profile(events=[], reminders=[14, 7, 1])
+
+    def reminded(now):
+        messages = plan(db, 7, profile, db.last_change_id(), now)
+        for message in messages:
+            for tender_id, kind in message.marks:
+                db.mark_sent(7, tender_id, kind)
+        return [kind for m in messages for i, kind in m.marks if i == target.id]
+
+    assert reminded(NOW) == [f"closing:7:{target.closes}"]
+    assert reminded(NOW) == []
+    near = parse_date(target.closes) - timedelta(hours=5)
+    assert reminded(near) == [f"closing:1:{target.closes}"]

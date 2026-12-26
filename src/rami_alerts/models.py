@@ -81,6 +81,11 @@ class Tender:
         )
 
 
+EVENTS = ("new", "opened", "booklet", "changes")
+REMINDER_DAYS = (14, 7, 3, 1)
+HOURS = (8, 13, 19)  # when alerts can be sent; data is collected at the first one
+
+
 @dataclass
 class Profile:
     """What the user told the bot. Empty preference lists mean "no restriction"."""
@@ -99,6 +104,13 @@ class Profile:
     budget: int | None = None
     min_area: int | None = None
     apartments: bool = False  # also send "Dira BeHanaha" offers and announcements
+    # Saved filter: applies to the list and to the alerts.
+    only_open: bool = False
+    only_booklet: bool = False
+    # Alert settings.
+    events: list[str] = field(default_factory=lambda: list(EVENTS))
+    reminders: list[int] = field(default_factory=lambda: [3])  # days before closing
+    hour: int = 8
 
     def to_dict(self) -> dict:
         return asdict(self)

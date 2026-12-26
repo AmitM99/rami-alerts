@@ -14,7 +14,9 @@ from .messages import (change_note, digest, news_message, offers_message, short_
 from .models import TZ, Profile, Tender, parse_date
 
 CARD_LIMIT = 5
-REMIND_DAYS = 3
+CLOSING_SOON_DAYS = 14
+RECENT_DAYS = 30
+VIEWS = ("all", "open", "soon", "booklet", "nobooklet", "recent")
 DIGEST_SIZE = 10
 
 
@@ -31,7 +33,7 @@ def _digests(title: str, items: list[tuple[Tender, str]], kind: str | None = Non
     out = []
     for start in range(0, len(items), DIGEST_SIZE):
         chunk = items[start:start + DIGEST_SIZE]
-        marks = [(t.id, kind or f"closing:{t.closes}") for t, _ in chunk] if kind != "" else []
+        marks = [(t.id, kind) for t, _ in chunk] if kind else []
         out.append(Outgoing(digest(title, chunk), marks))
     return out
 
@@ -39,11 +41,34 @@ def _digests(title: str, items: list[tuple[Tender, str]], kind: str | None = Non
 def matches(db: Database, profile: Profile, now: datetime | None = None) -> list[tuple[Tender, Match]]:
     """Matching tenders: priority groups first, then by closing date."""
     now = now or datetime.now(TZ)
-    found = [(t, m) for t in db.active_tenders() if (m := match(profile, t, now)).matched]
+    found = [(t, m) for t in db.active_tenders() if (m := match(profile, t, now)).matched
+             and (t.is_open(now) or not profile.only_open)
+             and (t.has_booklet or not profile.only_booklet)]
     far = datetime.max.replace(tzinfo=TZ)
     # What can be applied for today comes first.
     return sorted(found, key=lambda p: (not p[0].is_open(now), not p[1].priority,
                                         parse_date(p[0].closes) or far))
+
+
+def view(found: list[tuple[Tender, Match]], name: str,
+         now: datetime | None = None) -> list[tuple[Tender, Match]]:
+    """One of the ready made lists over the matching tenders."""
+    now = now or datetime.now(TZ)
+    if name == "open":
+        return [p for p in found if p[0].is_open(now)]
+    if name == "booklet":
+        return [p for p in found if p[0].has_booklet]
+    if name == "nobooklet":
+        return [p for p in found if not p[0].has_booklet]
+    if name == "soon":
+        soon = [p for p in found if p[0].closes
+                and (parse_date(p[0].closes) - now).days < CLOSING_SOON_DAYS]
+        return sorted(soon, key=lambda p: parse_date(p[0].closes))
+    if name == "recent":
+        recent = [p for p in found if p[0].published
+                  and (now - parse_date(p[0].published)).days < RECENT_DAYS]
+        return sorted(recent, key=lambda p: parse_date(p[0].published), reverse=True)
+    return found
 
 
 def new_marks(tender: Tender, now: datetime) -> list[tuple[int, str]]:
@@ -85,7 +110,16 @@ def plan(db: Database, chat_id: int, profile: Profile, cursor: int,
     found = matches(db, profile, now)
     out: list[Outgoing] = []
 
+    def skip(tender_id: int, kind: str) -> None:
+        """The user turned this event off: remember it, so turning it on does not replay it."""
+        db.mark_sent(chat_id, tender_id, kind)
+
     fresh = [(t, m) for t, m in found if not db.was_sent(chat_id, t.id, "new")]
+    if "new" not in profile.events:
+        for tender, _ in fresh:
+            for tender_id, kind in new_marks(tender, now):
+                skip(tender_id, kind)
+        fresh = []
     for tender, result in fresh[:CARD_LIMIT]:
         out.append(Outgoing(tender_card(tender, result, now), new_marks(tender, now)))
     rest = fresh[CARD_LIMIT:]
@@ -103,6 +137,7 @@ def plan(db: Database, chat_id: int, profile: Profile, cursor: int,
          change_note(row["field"], json.loads(row["old"]), json.loads(row["new"])))
         for row in db.changes_after(cursor)
         if row["tender_id"] in known and (latest is None or row["id"] <= latest)
+        and ("booklet" if row["field"].startswith("booklet") else "changes") in profile.events
     ]
     if changed:
         messages = _digests("🔄 שינויים במכרזים שקיבלת", changed, "")
@@ -114,16 +149,27 @@ def plan(db: Database, chat_id: int, profile: Profile, cursor: int,
         if t.is_open(now) and db.was_sent(chat_id, t.id, "awaiting")
         and not db.was_sent(chat_id, t.id, "opened")
     ]
-    out += _digests("🟢 נפתחה ההגשה", opened, "opened")
+    if "opened" in profile.events:
+        out += _digests("🟢 נפתחה ההגשה", opened, "opened")
+    else:
+        for tender, _ in opened:
+            skip(tender.id, "opened")
 
-    closing = []
+    # One reminder per chosen distance. The kind includes the date, so a postponement reminds again.
+    closing: dict[str, list[tuple[Tender, str]]] = {}
     for tender in known.values():
         closes = parse_date(tender.closes)
-        if not closes or (closes - now).days >= REMIND_DAYS:
+        if not closes:
             continue
-        # A postponed tender gets a new reminder, because the kind includes the date.
-        if not db.was_sent(chat_id, tender.id, f"closing:{tender.closes}"):
-            closing.append((tender, short_note(tender, now)))
-    out += _digests("⏰ נסגרים בימים הקרובים", closing)
+        due = [days for days in profile.reminders if (closes - now).days < days]
+        kind = f"closing:{min(due)}:{tender.closes}" if due else ""
+        if due and not db.was_sent(chat_id, tender.id, kind):
+            closing.setdefault(kind, []).append((tender, short_note(tender, now)))
+    pairs = [(kind, item) for kind, items in closing.items() for item in items]
+    pairs.sort(key=lambda pair: parse_date(pair[1][0].closes))
+    for start in range(0, len(pairs), DIGEST_SIZE):
+        chunk = pairs[start:start + DIGEST_SIZE]
+        out.append(Outgoing(digest("⏰ נסגרים בקרוב", [item for _, item in chunk]),
+                            [(item[0].id, kind) for kind, item in chunk]))
     out += _extras(db, chat_id, profile)
     return out

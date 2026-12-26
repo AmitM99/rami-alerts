@@ -20,8 +20,8 @@ from .db import Database
 from .extras import collect_extras, town_key
 from .messages import (news_message, odds_message, offers_message, profile_summary,
                        tender_card)
-from .models import TZ, Profile
-from .notify import DIGEST_SIZE, matches, new_marks, offers, plan
+from .models import EVENTS, HOURS, REMINDER_DAYS, TZ, Profile
+from .notify import DIGEST_SIZE, VIEWS, matches, new_marks, offers, plan, view
 from .rami import RamiClient
 
 log = logging.getLogger(__name__)
@@ -108,20 +108,25 @@ async def _advance(update: Update, context: ContextTypes.DEFAULT_TYPE, step: str
         await _finish(update, context)
 
 
-async def _finish(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    db, chat_id = _db(context), update.effective_chat.id
-    profile = context.user_data.pop("draft")
-    context.user_data.pop("step", None)
-    db.save_profile(chat_id, profile)
-    await update.effective_chat.send_message(profile_summary(profile, db.towns()))
+def _mark_current(db: Database, chat_id: int, profile: Profile) -> list:
+    """Everything that already matches is available through /list; alerts are for what is new."""
     found = matches(db, profile)
-    # Everything that already matches is available through /list; alerts are for what is new.
     now = datetime.now(TZ)
     for tender, _ in found:
         for tender_id, kind in new_marks(tender, now):
             db.mark_sent(chat_id, tender_id, kind)
     for item in db.items("offer") + db.items("news"):
         db.mark_item_sent(chat_id, item["id"])
+    return found
+
+
+async def _finish(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    db, chat_id = _db(context), update.effective_chat.id
+    profile = context.user_data.pop("draft")
+    context.user_data.pop("step", None)
+    db.save_profile(chat_id, profile)
+    await update.effective_chat.send_message(profile_summary(profile, db.towns()))
+    found = _mark_current(db, chat_id, profile)
     if not db.active_tenders():
         await update.effective_chat.send_message(texts.NO_DATA_YET)
     elif not found:
@@ -130,17 +135,19 @@ async def _finish(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await _send_page(update, context, 0)
 
 
-async def _send_page(update: Update, context: ContextTypes.DEFAULT_TYPE, offset: int) -> None:
+async def _send_page(update: Update, context: ContextTypes.DEFAULT_TYPE, offset: int,
+                     name: str = "all") -> None:
     db = _db(context)
     profile = db.profile(update.effective_chat.id)
     if not profile:
         await update.effective_chat.send_message(texts.NEED_PROFILE)
         return
-    found = matches(db, profile)
+    found = view(matches(db, profile), name)
     if not found:
-        await update.effective_chat.send_message(texts.NO_MATCHES)
+        await update.effective_chat.send_message(
+            texts.NO_MATCHES if name == "all" else texts.VIEW_EMPTY)
         return
-    if offset == 0:
+    if offset == 0 and name == "all":
         now = datetime.now(TZ)
         ready = sum(tender.is_open(now) for tender, _ in found)
         await update.effective_chat.send_message(
@@ -149,9 +156,71 @@ async def _send_page(update: Update, context: ContextTypes.DEFAULT_TYPE, offset:
         await update.effective_chat.send_message(tender_card(tender, result))
     left = len(found) - offset - LIST_PAGE
     if left > 0:
+        more = _button(texts.MORE, f"l:{name}:{offset + LIST_PAGE}", BLUE)
         await update.effective_chat.send_message(
-            texts.MORE_LEFT.format(left),
-            reply_markup=InlineKeyboardMarkup([[_button(texts.MORE, f"l:{offset + LIST_PAGE}", BLUE)]]))
+            texts.MORE_LEFT.format(left), reply_markup=InlineKeyboardMarkup([[more]]))
+
+
+def settings_keyboard(profile: Profile) -> InlineKeyboardMarkup:
+    def toggle(on: bool, label: str, data: str) -> InlineKeyboardButton:
+        return _button(f"✅ {label}" if on else label, data, GREEN if on else None)
+
+    def header(label: str) -> list[InlineKeyboardButton]:
+        return [_button(label, "p:none")]
+
+    rows = [header(texts.SETTINGS_EVENTS)]
+    rows += _rows([toggle(e in profile.events, texts.EVENT_LABELS[e], f"p:event:{e}")
+                   for e in EVENTS])
+    rows.append(header(texts.SETTINGS_REMINDERS))
+    rows += _rows([toggle(d in profile.reminders, texts.REMINDER_LABELS[d], f"p:remind:{d}")
+                   for d in REMINDER_DAYS])
+    rows.append(header(texts.SETTINGS_HOUR))
+    rows.append([toggle(h == profile.hour, f"{h:02}:00", f"p:hour:{h}") for h in HOURS])
+    rows.append(header(texts.SETTINGS_FILTER))
+    rows.append([toggle(profile.only_open, texts.ONLY_OPEN, "p:only:open")])
+    rows.append([toggle(profile.only_booklet, texts.ONLY_BOOKLET, "p:only:booklet")])
+    rows.append([_button(texts.SETTINGS_DONE, "p:done", BLUE)])
+    return InlineKeyboardMarkup(rows)
+
+
+async def show_settings(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    profile = _db(context).profile(update.effective_chat.id)
+    if not profile:
+        await update.effective_chat.send_message(texts.NEED_PROFILE)
+        return
+    await update.effective_chat.send_message(texts.SETTINGS,
+                                             reply_markup=settings_keyboard(profile))
+
+
+async def _change_setting(update: Update, context: ContextTypes.DEFAULT_TYPE, data: str) -> None:
+    db, chat_id = _db(context), update.effective_chat.id
+    query = update.callback_query
+    profile = db.profile(chat_id)
+    if not profile:
+        await update.effective_chat.send_message(texts.NEED_PROFILE)
+        return
+    group, _, value = data.partition(":")
+    if group == "done":
+        await query.edit_message_text(texts.SETTINGS_SAVED)
+        return
+    if group == "event" and value in EVENTS:
+        chosen = profile.events
+        chosen.remove(value) if value in chosen else chosen.append(value)
+    elif group == "remind" and value in map(str, REMINDER_DAYS):
+        chosen, days = profile.reminders, int(value)
+        chosen.remove(days) if days in chosen else chosen.append(days)
+    elif group == "hour" and value in map(str, HOURS) and int(value) != profile.hour:
+        profile.hour = int(value)
+    elif group == "only" and value == "open":
+        profile.only_open = not profile.only_open
+    elif group == "only" and value == "booklet":
+        profile.only_booklet = not profile.only_booklet
+    else:
+        return  # a section title, the hour already chosen, or forged data
+    db.save_profile(chat_id, profile)
+    if group == "only":  # a wider filter must not flood with tenders that were hidden until now
+        _mark_current(db, chat_id, profile)
+    await query.edit_message_reply_markup(settings_keyboard(profile))
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -172,7 +241,24 @@ async def show_profile(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
 
 
 async def list_matches(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    await _send_page(update, context, 0)
+    db = _db(context)
+    profile = db.profile(update.effective_chat.id)
+    if not profile:
+        await update.effective_chat.send_message(texts.NEED_PROFILE)
+        return
+    found = matches(db, profile)
+    if not found:
+        await update.effective_chat.send_message(texts.NO_MATCHES)
+        return
+    buttons = [_button(f"{label} ({len(view(found, name))})", f"l:{name}:0",
+                       BLUE if name == "all" else None)
+               for name, label in texts.VIEW_LABELS.items()]
+    rows = _rows(buttons, width=1)
+    rows.append([_button(texts.SETTINGS_BUTTON, "p:open")])
+    text = texts.VIEW_PICK.format(len(found))
+    if profile.only_open or profile.only_booklet:
+        text += "\n" + texts.SAVED_FILTER_NOTE
+    await update.effective_chat.send_message(text, reply_markup=InlineKeyboardMarkup(rows))
 
 
 async def news(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -237,8 +323,14 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         context.user_data["draft"] = saved or Profile()
         await _show(update, context, STEPS[0])
     elif action == "l":
-        if rest.isdigit():
-            await _send_page(update, context, int(rest))
+        name, _, offset = rest.partition(":")
+        if name in VIEWS and offset.isdecimal():
+            await _send_page(update, context, int(offset), name)
+    elif action == "p":
+        if rest == "open":
+            await show_settings(update, context)
+        else:
+            await _change_setting(update, context, rest)
     elif action == "s":
         if rest == "yes":
             _db(context).delete_user(update.effective_chat.id)
@@ -355,7 +447,11 @@ async def _deliver_to(context: ContextTypes.DEFAULT_TYPE, chat_id: int, profile:
 
 async def deliver(context: ContextTypes.DEFAULT_TYPE) -> None:
     db = _db(context)
+    # Everyone whose hour has arrived. Sending twice is impossible: sent things are recorded.
+    reached = max(datetime.now(TZ).hour, HOURS[0])
     for chat_id, profile, cursor in db.users():
+        if profile.hour > reached:
+            continue
         try:
             await _deliver_to(context, chat_id, profile, cursor)
         except Forbidden:  # the user blocked the bot
@@ -379,6 +475,12 @@ async def daily(context: ContextTypes.DEFAULT_TYPE) -> None:
                 context.job_queue.run_once(daily, when=RETRY_SECONDS, name="retry",
                                            job_kwargs=LATE_OK)
         # Also after a failure: closing reminders only need what is already stored.
+        await deliver(context)
+
+
+async def send_due(context: ContextTypes.DEFAULT_TYPE) -> None:
+    """The later hours: nothing new is collected, only delivered."""
+    async with context.application.bot_data["lock"]:
         await deliver(context)
 
 
@@ -417,13 +519,17 @@ def build_app(token: str, db_path: Path) -> Application:
     app.add_handler(TypeHandler(Update, throttle), group=-1)
     private = filters.ChatType.PRIVATE
     for name, handler in (("start", start), ("profile", show_profile), ("list", list_matches),
+                          ("alerts", show_settings),
                           ("news", news), ("odds", odds),
                           ("stop", stop), ("help", help_command)):
         app.add_handler(CommandHandler(name, handler, filters=private))
     app.add_handler(CallbackQueryHandler(on_button))
     app.add_handler(MessageHandler(private & filters.TEXT & ~filters.COMMAND, on_text))
     app.add_error_handler(on_error)
-    app.job_queue.run_daily(daily, time(hour=8, tzinfo=TZ), job_kwargs=LATE_OK)
+    app.job_queue.run_daily(daily, time(hour=HOURS[0], tzinfo=TZ), job_kwargs=LATE_OK)
+    for hour in HOURS[1:]:
+        app.job_queue.run_daily(send_due, time(hour=hour, tzinfo=TZ), name=f"send-{hour}",
+                                job_kwargs=LATE_OK)
     collected = db.collected_at()
     if collected is None or datetime.now(TZ) - collected > timedelta(hours=24):
         app.job_queue.run_once(daily, when=1, name="catch-up", job_kwargs=LATE_OK)

@@ -43,6 +43,8 @@ def tender_card(tender: Tender, result: Match, now: datetime | None = None) -> s
     else:
         lines.append(f"🟡 <b>עוד לא נפתח</b> · ההגשה מתחילה ב-{_date(tender.opens)}")
     lines.append("📄 חוברת המכרז פורסמה" if tender.has_booklet else "📭 עוד אין חוברת מכרז")
+    if tender.published:
+        lines.append(f"🗓 פורסם: {_date(tender.published)}")
     lines.append(f"⏳ סגירה: {_date(tender.closes)}{_days_left(tender.closes, now)}")
     if tender.units:
         lines.append(f"🏠 יחידות דיור: {tender.units:,}")
