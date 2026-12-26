@@ -10,7 +10,7 @@ from pathlib import Path
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, LinkPreviewOptions, Update
 from telegram.constants import ParseMode
-from telegram.error import Forbidden, RetryAfter, TelegramError
+from telegram.error import BadRequest, Forbidden, RetryAfter, TelegramError
 from telegram.ext import (Application, ApplicationBuilder, ApplicationHandlerStop, TypeHandler, CallbackQueryHandler,
                           CommandHandler, ContextTypes, Defaults, MessageHandler, filters)
 
@@ -36,6 +36,7 @@ TOGGLES = {
 }
 AMOUNTS = {"budget": (500_000, 1_000_000, 2_000_000, 4_000_000), "area": (250, 400, 500, 1000)}
 LIST_PAGE = 5
+SETTING_FIELDS = ("only_open", "only_booklet", "events", "reminders", "hour")
 NOT_A_TOWN = "ללא תחום שיפוט"  # areas in the town list where nobody lives
 RETRY_SECONDS = 3600
 MAX_WAIT = 5  # seconds of Telegram back-off we accept inside a delivery
@@ -124,7 +125,11 @@ async def _finish(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     db, chat_id = _db(context), update.effective_chat.id
     profile = context.user_data.pop("draft")
     context.user_data.pop("step", None)
+    if saved := db.profile(chat_id):
+        for name in SETTING_FIELDS:
+            setattr(profile, name, getattr(saved, name))
     db.save_profile(chat_id, profile)
+    db.mark_delivered(chat_id, datetime.now(TZ))
     await update.effective_chat.send_message(profile_summary(profile, db.towns()))
     found = _mark_current(db, chat_id, profile)
     if not db.active_tenders():
@@ -163,7 +168,9 @@ async def _send_page(update: Update, context: ContextTypes.DEFAULT_TYPE, offset:
 
 def settings_keyboard(profile: Profile) -> InlineKeyboardMarkup:
     def toggle(on: bool, label: str, data: str) -> InlineKeyboardButton:
-        return _button(f"✅ {label}" if on else label, data, GREEN if on else None)
+        # The data says what a tap should result in, so an outdated message cannot invert it.
+        return _button(f"✅ {label}" if on else label, f"{data}:{int(not on)}",
+                       GREEN if on else None)
 
     def header(label: str) -> list[InlineKeyboardButton]:
         return [_button(label, "p:none")]
@@ -175,7 +182,8 @@ def settings_keyboard(profile: Profile) -> InlineKeyboardMarkup:
     rows += _rows([toggle(d in profile.reminders, texts.REMINDER_LABELS[d], f"p:remind:{d}")
                    for d in REMINDER_DAYS])
     rows.append(header(texts.SETTINGS_HOUR))
-    rows.append([toggle(h == profile.hour, f"{h:02}:00", f"p:hour:{h}") for h in HOURS])
+    rows.append([_button(f"✅ {h:02}:00" if h == profile.hour else f"{h:02}:00", f"p:hour:{h}",
+                         GREEN if h == profile.hour else None) for h in HOURS])
     rows.append(header(texts.SETTINGS_FILTER))
     rows.append([toggle(profile.only_open, texts.ONLY_OPEN, "p:only:open")])
     rows.append([toggle(profile.only_booklet, texts.ONLY_BOOKLET, "p:only:booklet")])
@@ -203,24 +211,35 @@ async def _change_setting(update: Update, context: ContextTypes.DEFAULT_TYPE, da
     if group == "done":
         await query.edit_message_text(texts.SETTINGS_SAVED)
         return
-    if group == "event" and value in EVENTS:
-        chosen = profile.events
-        chosen.remove(value) if value in chosen else chosen.append(value)
-    elif group == "remind" and value in map(str, REMINDER_DAYS):
-        chosen, days = profile.reminders, int(value)
-        chosen.remove(days) if days in chosen else chosen.append(days)
-    elif group == "hour" and value in map(str, HOURS) and int(value) != profile.hour:
+    value, _, wanted = value.partition(":")
+    on = wanted == "1"
+    before = {tender.id for tender, _ in matches(db, profile)}
+    if group == "hour" and value in map(str, HOURS) and not wanted:
         profile.hour = int(value)
+    elif wanted not in ("0", "1"):
+        return  # a section title or forged data
+    elif group == "event" and value in EVENTS:
+        profile.events = [e for e in EVENTS if (on if e == value else e in profile.events)]
+    elif group == "remind" and value in map(str, REMINDER_DAYS):
+        profile.reminders = [d for d in REMINDER_DAYS
+                             if (on if d == int(value) else d in profile.reminders)]
     elif group == "only" and value == "open":
-        profile.only_open = not profile.only_open
+        profile.only_open = on
     elif group == "only" and value == "booklet":
-        profile.only_booklet = not profile.only_booklet
+        profile.only_booklet = on
     else:
-        return  # a section title, the hour already chosen, or forged data
+        return
     db.save_profile(chat_id, profile)
-    if group == "only":  # a wider filter must not flood with tenders that were hidden until now
-        _mark_current(db, chat_id, profile)
-    await query.edit_message_reply_markup(settings_keyboard(profile))
+    # A wider filter must not flood with what was hidden until now. Pending alerts stay pending.
+    now = datetime.now(TZ)
+    for tender, _ in matches(db, profile):
+        if tender.id not in before:
+            for tender_id, kind in new_marks(tender, now):
+                db.mark_sent(chat_id, tender_id, kind)
+    try:
+        await query.edit_message_reply_markup(settings_keyboard(profile))
+    except BadRequest:  # "message is not modified"
+        pass
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -247,8 +266,12 @@ async def list_matches(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
         await update.effective_chat.send_message(texts.NEED_PROFILE)
         return
     found = matches(db, profile)
+    filtered = profile.only_open or profile.only_booklet
     if not found:
-        await update.effective_chat.send_message(texts.NO_MATCHES)
+        settings = InlineKeyboardMarkup([[_button(texts.SETTINGS_BUTTON, "p:open")]])
+        await update.effective_chat.send_message(
+            texts.NO_MATCHES + ("\n" + texts.SAVED_FILTER_NOTE if filtered else ""),
+            reply_markup=settings if filtered else None)
         return
     buttons = [_button(f"{label} ({len(view(found, name))})", f"l:{name}:0",
                        BLUE if name == "all" else None)
@@ -256,7 +279,7 @@ async def list_matches(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
     rows = _rows(buttons, width=1)
     rows.append([_button(texts.SETTINGS_BUTTON, "p:open")])
     text = texts.VIEW_PICK.format(len(found))
-    if profile.only_open or profile.only_booklet:
+    if filtered:
         text += "\n" + texts.SAVED_FILTER_NOTE
     await update.effective_chat.send_message(text, reply_markup=InlineKeyboardMarkup(rows))
 
@@ -324,6 +347,8 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await _show(update, context, STEPS[0])
     elif action == "l":
         name, _, offset = rest.partition(":")
+        if name.isdecimal():  # a button sent before the lists had names
+            name, offset = "all", name
         if name in VIEWS and offset.isdecimal():
             await _send_page(update, context, int(offset), name)
     elif action == "p":
@@ -427,6 +452,9 @@ async def _send(context: ContextTypes.DEFAULT_TYPE, chat_id: int, text: str) -> 
 async def _deliver_to(context: ContextTypes.DEFAULT_TYPE, chat_id: int, profile: Profile,
                       cursor: int) -> None:
     db = _db(context)
+    profile = db.profile(chat_id)  # it may have changed, or be gone, since the run started
+    if profile is None:
+        return
     latest = db.last_change_id()
     messages = plan(db, chat_id, profile, cursor, latest=latest)
     for message in messages:
@@ -443,14 +471,26 @@ async def _deliver_to(context: ContextTypes.DEFAULT_TYPE, chat_id: int, profile:
             db.set_change_cursor(chat_id, message.cursor)
     if not any(m.cursor is not None for m in messages):
         db.set_change_cursor(chat_id, latest)
+    db.mark_delivered(chat_id, datetime.now(TZ))
+
+
+def _due(db: Database, chat_id: int, hour: int, now: datetime) -> bool:
+    """A scheduled time passed since the last delivery, or new data arrived after today's."""
+    last = db.delivered_at(chat_id)
+    if last is None:
+        return now.hour >= hour
+    slot = now.replace(hour=hour, minute=0, second=0, microsecond=0)
+    if slot > now:
+        return last < slot - timedelta(days=1)  # yesterday's was missed
+    collected = db.collected_at()
+    return last < slot or bool(collected and collected > last)
 
 
 async def deliver(context: ContextTypes.DEFAULT_TYPE) -> None:
     db = _db(context)
-    # Everyone whose hour has arrived. Sending twice is impossible: sent things are recorded.
-    reached = max(datetime.now(TZ).hour, HOURS[0])
     for chat_id, profile, cursor in db.users():
-        if profile.hour > reached:
+        now = datetime.now(TZ)
+        if not _due(db, chat_id, profile.hour, now):
             continue
         try:
             await _deliver_to(context, chat_id, profile, cursor)
@@ -464,7 +504,7 @@ async def deliver(context: ContextTypes.DEFAULT_TYPE) -> None:
 
 async def daily(context: ContextTypes.DEFAULT_TYPE) -> None:
     lock = context.application.bot_data["lock"]
-    if lock.locked():
+    if lock.locked() and not (context.job and context.job.name == "retry"):
         return
     async with lock:
         try:

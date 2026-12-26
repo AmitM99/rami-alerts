@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+from datetime import datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -14,7 +15,8 @@ from rami_alerts.__main__ import HideToken
 from rami_alerts.bot import THROTTLE_LIMIT, throttle
 from rami_alerts.db import Database
 from rami_alerts.collect import collect
-from rami_alerts.models import Profile
+from rami_alerts.models import TZ, Profile
+from rami_alerts.notify import plan
 
 
 @pytest.fixture
@@ -169,11 +171,11 @@ def test_deleted_profile_is_overwritten_on_disk(tmp_path):
 def test_settings_are_saved_and_forged_values_ignored(client, db, context, chat):
     collect(client, db)
     db.save_profile(7, Profile())
-    for data in ("p:event:new", "p:remind:14", "p:hour:19", "p:only:open",
-                 "p:event:zzz", "p:hour:3", "p:remind:999", "p:none"):
+    for data in ("p:event:new:0", "p:remind:14:1", "p:hour:19", "p:only:open:1",
+                 "p:event:new:0", "p:event:zzz:1", "p:hour:3", "p:remind:999:1", "p:none"):
         asyncio.run(bot.on_button(update(chat, data=data), context))
     saved = db.profile(7)
-    assert "new" not in saved.events and saved.reminders == [3, 14]
+    assert "new" not in saved.events and saved.reminders == [14, 3]
     assert saved.hour == 19 and saved.only_open
 
 
@@ -185,3 +187,30 @@ def test_alerts_wait_for_the_chosen_hour(client, db, context):
     db.save_profile(7, Profile(hour=8))
     asyncio.run(bot.deliver(context))
     context.bot.send_message.assert_awaited()
+
+
+def test_changing_the_filter_keeps_pending_alerts(client, db, context, chat):
+    collect(client, db)
+    db.save_profile(7, Profile(hour=19))
+    pending = plan(db, 7, db.profile(7), db.last_change_id())
+    asyncio.run(bot.on_button(update(chat, data="p:only:open:1"), context))
+    assert plan(db, 7, db.profile(7), db.last_change_id())
+    assert pending
+
+
+def test_wizard_keeps_alert_settings_changed_meanwhile(client, db, context, chat):
+    collect(client, db)
+    db.save_profile(7, Profile())
+    context.user_data["draft"] = Profile()
+    db.save_profile(7, Profile(hour=19, reminders=[7]))
+    asyncio.run(bot._finish(update(chat), context))
+    assert (db.profile(7).hour, db.profile(7).reminders) == (19, [7])
+
+
+def test_each_scheduled_time_delivers_once(client, db):
+    collect(client, db)
+    noon = datetime(2026, 12, 26, 12, tzinfo=TZ)
+    db.mark_delivered(7, noon.replace(hour=8, minute=30))
+    assert bot._due(db, 7, 8, noon + timedelta(days=1))
+    assert not bot._due(db, 7, 19, noon)
+    assert bot._due(db, 7, 19, noon + timedelta(hours=13))  # 19:00 was missed, seen at 01:00

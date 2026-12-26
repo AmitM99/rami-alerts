@@ -11,6 +11,7 @@ from pathlib import Path
 from .models import TZ, Profile, Tender
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS delivered (chat_id INTEGER PRIMARY KEY, at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS tenders (
     id INTEGER PRIMARY KEY,
     data TEXT NOT NULL,
@@ -160,8 +161,18 @@ class Database:
         with self.conn:
             self.conn.execute("UPDATE users SET change_cursor=? WHERE chat_id=?", (cursor, chat_id))
 
+    def delivered_at(self, chat_id: int) -> datetime | None:
+        row = self.conn.execute("SELECT at FROM delivered WHERE chat_id=?", (chat_id,)).fetchone()
+        return datetime.fromisoformat(row["at"]) if row else None
+
+    def mark_delivered(self, chat_id: int, at: datetime) -> None:
+        with self.conn:
+            self.conn.execute("INSERT OR REPLACE INTO delivered VALUES (?,?)",
+                              (chat_id, at.isoformat()))
+
     def delete_user(self, chat_id: int) -> None:
         with self.conn:
+            self.conn.execute("DELETE FROM delivered WHERE chat_id=?", (chat_id,))
             self.conn.execute("DELETE FROM users WHERE chat_id=?", (chat_id,))
             self.conn.execute("DELETE FROM sent WHERE chat_id=?", (chat_id,))
             self.conn.execute("DELETE FROM sent_items WHERE chat_id=?", (chat_id,))

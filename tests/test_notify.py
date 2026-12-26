@@ -131,3 +131,25 @@ def test_each_chosen_reminder_distance_is_sent_once(client, db):
     assert reminded(NOW) == []
     near = parse_date(target.closes) - timedelta(hours=5)
     assert reminded(near) == [f"closing:1:{target.closes}"]
+
+
+def test_changing_reminder_distances_does_not_repeat_them(client, db):
+    collect(client, db)
+    for tender, _ in matches(db, Profile(), NOW):
+        db.mark_sent(7, tender.id, "new")
+    first = plan(db, 7, Profile(events=[], reminders=[3]), db.last_change_id(), NOW)
+    deliver(db, first)
+    assert first and plan(db, 7, Profile(events=[], reminders=[7]), db.last_change_id(), NOW) != first
+    again = plan(db, 7, Profile(events=[], reminders=[7]), db.last_change_id(), NOW)
+    done = {i for m in first for i, _ in m.marks}
+    assert not done & {i for m in again for i, _ in m.marks}
+
+
+def test_opening_is_announced_when_only_open_and_new_is_off(client, db):
+    collect(client, db)
+    profile = Profile(only_open=True, events=["opened"], reminders=[])
+    target = next(t for t, _ in matches(db, Profile(), NOW) if not t.is_open(NOW))
+    assert plan(db, 7, profile, db.last_change_id(), NOW) == []
+    db.save_tender(replace(target, opens="2026-12-20T00:00:00+02:00"), details_fetched=False)
+    messages = plan(db, 7, profile, db.last_change_id(), NOW)
+    assert any((target.id, "opened") in m.marks for m in messages)

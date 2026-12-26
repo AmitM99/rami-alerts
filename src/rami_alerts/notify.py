@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 
 from .db import Database
@@ -11,7 +11,7 @@ from .extras import town_key
 from .match import Match, match
 from .messages import (change_note, digest, news_message, offers_message, short_note,
                        tender_card)
-from .models import TZ, Profile, Tender, parse_date
+from .models import REMINDER_DAYS, TZ, Profile, Tender, parse_date
 
 CARD_LIMIT = 5
 CLOSING_SOON_DAYS = 14
@@ -104,6 +104,14 @@ def _extras(db: Database, chat_id: int, profile: Profile) -> list[Outgoing]:
     return out
 
 
+def _reminded(db: Database, chat_id: int, tender: Tender, days: int) -> bool:
+    """Whether a reminder at this distance or closer already went out for this closing date."""
+    kinds = [f"closing:{d}:{tender.closes}" for d in REMINDER_DAYS if d <= days]
+    if days >= 3:
+        kinds.append(f"closing:{tender.closes}")  # written before distances were configurable
+    return any(db.was_sent(chat_id, tender.id, kind) for kind in kinds)
+
+
 def plan(db: Database, chat_id: int, profile: Profile, cursor: int,
          now: datetime | None = None, latest: int | None = None) -> list[Outgoing]:
     now = now or datetime.now(TZ)
@@ -114,6 +122,12 @@ def plan(db: Database, chat_id: int, profile: Profile, cursor: int,
         """The user turned this event off: remember it, so turning it on does not replay it."""
         db.mark_sent(chat_id, tender_id, kind)
 
+    if profile.only_open and "opened" in profile.events:
+        # Hidden until they open, but remember them so the opening is announced.
+        for tender, _ in matches(db, replace(profile, only_open=False), now):
+            if not tender.is_open(now):
+                db.mark_sent(chat_id, tender.id, "awaiting")
+
     fresh = [(t, m) for t, m in found if not db.was_sent(chat_id, t.id, "new")]
     if "new" not in profile.events:
         for tender, _ in fresh:
@@ -121,12 +135,18 @@ def plan(db: Database, chat_id: int, profile: Profile, cursor: int,
                 skip(tender_id, kind)
         fresh = []
     for tender, result in fresh[:CARD_LIMIT]:
-        out.append(Outgoing(tender_card(tender, result, now), new_marks(tender, now)))
+        marks = new_marks(tender, now)
+        if tender.is_open(now) and db.was_sent(chat_id, tender.id, "awaiting"):
+            marks.append((tender.id, "opened"))  # this card already says it is open
+        out.append(Outgoing(tender_card(tender, result, now), marks))
     rest = fresh[CARD_LIMIT:]
     more = _digests(f"עוד {len(rest)} מכרזים חדשים",
                     [(t, short_note(t, now)) for t, _ in rest], "new")
     later = {t.id for t, _ in rest if not t.is_open(now)}
+    just_opened = {t.id for t, _ in rest
+                   if t.is_open(now) and db.was_sent(chat_id, t.id, "awaiting")}
     for message in more:
+        message.marks += [(i, "opened") for i, _ in message.marks if i in just_opened]
         message.marks += [(i, "awaiting") for i, _ in message.marks if i in later]
     out += more
 
@@ -161,9 +181,11 @@ def plan(db: Database, chat_id: int, profile: Profile, cursor: int,
         closes = parse_date(tender.closes)
         if not closes:
             continue
-        due = [days for days in profile.reminders if (closes - now).days < days]
+        # Calendar days, so the answer is the same at every delivery hour of a day.
+        left = (closes.astimezone(TZ).date() - now.astimezone(TZ).date()).days
+        due = [days for days in profile.reminders if left <= days]
         kind = f"closing:{min(due)}:{tender.closes}" if due else ""
-        if due and not db.was_sent(chat_id, tender.id, kind):
+        if due and not _reminded(db, chat_id, tender, min(due)):
             closing.setdefault(kind, []).append((tender, short_note(tender, now)))
     pairs = [(kind, item) for kind, items in closing.items() for item in items]
     pairs.sort(key=lambda pair: parse_date(pair[1][0].closes))
