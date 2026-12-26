@@ -41,13 +41,13 @@ async def test_wizard_end_to_end(client, db, context, chat):
     button = chat.send_message.call_args.kwargs["reply_markup"].inline_keyboard[0][0]
     await bot.on_button(update(chat, button.callback_data), context)
     for data in ("t:places:2", "n:places", "t:purposes:1", "n:purposes", "n:kinds",
-                 "v:budget:0", "v:area:250"):
+                 "v:budget:0", "v:area:250", "v:apartments:1"):
         await bot.on_button(update(chat, data), context)
 
     profile = db.profile(7)
     assert profile.reservist and profile.home_town and profile.regions == [2]
     assert (profile.purposes, profile.budget, profile.min_area) == ([1], None, 250)
-    assert "draft" not in context.user_data
+    assert "draft" not in context.user_data and profile.apartments
     assert any("הפרופיל שלך" in text for text in sent(chat))
 
 

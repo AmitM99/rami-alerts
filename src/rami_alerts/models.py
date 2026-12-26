@@ -93,6 +93,7 @@ class Profile:
     kinds: list[int] = field(default_factory=lambda: [1, 2])
     budget: int | None = None
     min_area: int | None = None
+    apartments: bool = False  # also send "Dira BeHanaha" offers and announcements
 
     def to_dict(self) -> dict:
         return asdict(self)

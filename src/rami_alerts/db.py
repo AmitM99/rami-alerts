@@ -36,6 +36,16 @@ CREATE TABLE IF NOT EXISTS sent (
     PRIMARY KEY (chat_id, tender_id, kind)
 );
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS items (
+    id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    data TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sent_items (
+    chat_id INTEGER NOT NULL,
+    item_id TEXT NOT NULL,
+    PRIMARY KEY (chat_id, item_id)
+);
 CREATE TABLE IF NOT EXISTS towns (code INTEGER PRIMARY KEY, name TEXT NOT NULL);
 """
 
@@ -150,6 +160,7 @@ class Database:
         with self.conn:
             self.conn.execute("DELETE FROM users WHERE chat_id=?", (chat_id,))
             self.conn.execute("DELETE FROM sent WHERE chat_id=?", (chat_id,))
+            self.conn.execute("DELETE FROM sent_items WHERE chat_id=?", (chat_id,))
 
     def was_sent(self, chat_id: int, tender_id: int, kind: str) -> bool:
         return self.conn.execute(
@@ -164,7 +175,48 @@ class Database:
                 (chat_id, tender_id, kind),
             )
 
+    # apartment offers and news
+
+    def replace_offers(self, offers: list[dict]) -> None:
+        with self.conn:
+            self.conn.execute("DELETE FROM items WHERE kind='offer'")
+            self._insert_items("offer", offers)
+
+    def add_news(self, news: list[dict]) -> None:
+        with self.conn:
+            self._insert_items("news", news)
+
+    def _insert_items(self, kind: str, items: list[dict]) -> None:
+        self.conn.executemany(
+            "INSERT OR IGNORE INTO items (id, kind, data) VALUES (?,?,?)",
+            [(i["id"], kind, json.dumps(i, ensure_ascii=False)) for i in items],
+        )
+
+    def items(self, kind: str) -> list[dict]:
+        """Newest first."""
+        rows = self.conn.execute(
+            "SELECT data FROM items WHERE kind=? ORDER BY rowid DESC", (kind,)).fetchall()
+        return [json.loads(r["data"]) for r in rows]
+
+    def item_was_sent(self, chat_id: int, item_id: str) -> bool:
+        return self.conn.execute(
+            "SELECT 1 FROM sent_items WHERE chat_id=? AND item_id=?", (chat_id, item_id)
+        ).fetchone() is not None
+
+    def mark_item_sent(self, chat_id: int, item_id: str) -> None:
+        with self.conn:
+            self.conn.execute("INSERT OR IGNORE INTO sent_items VALUES (?,?)", (chat_id, item_id))
+
     # meta
+
+    def set_meta(self, key: str, value: object) -> None:
+        with self.conn:
+            self.conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES (?,?)",
+                              (key, json.dumps(value, ensure_ascii=False)))
+
+    def get_meta(self, key: str, default: object = None) -> object:
+        row = self.conn.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
+        return json.loads(row["value"]) if row else default
 
     def mark_collected(self) -> None:
         with self.conn:

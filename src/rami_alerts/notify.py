@@ -7,8 +7,10 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from .db import Database
+from .extras import town_key
 from .match import Match, match
-from .messages import change_note, digest, short_note, tender_card
+from .messages import (change_note, digest, news_message, offers_message, short_note,
+                       tender_card)
 from .models import TZ, Profile, Tender, parse_date
 
 CARD_LIMIT = 5
@@ -21,6 +23,7 @@ class Outgoing:
     text: str
     marks: list[tuple[int, str]] = field(default_factory=list)  # (tender id, kind)
     cursor: int | None = None  # change cursor to store once this message is sent
+    items: list[str] = field(default_factory=list)  # ids of apartment offers and news
 
 
 def _digests(title: str, items: list[tuple[Tender, str]], kind: str | None = None) -> list[Outgoing]:
@@ -39,6 +42,31 @@ def matches(db: Database, profile: Profile, now: datetime | None = None) -> list
     found = [(t, m) for t in db.active_tenders() if (m := match(profile, t, now)).matched]
     far = datetime.max.replace(tzinfo=TZ)
     return sorted(found, key=lambda p: (not p[1].priority, parse_date(p[0].closes) or far))
+
+
+def offers(db: Database, profile: Profile) -> list[dict]:
+    """Apartment offers in the places the user chose (all of them if none were chosen)."""
+    found = db.items("offer")
+    if not profile.regions and not profile.towns:
+        return found
+    towns = db.towns()
+    chosen = {town_key(towns[c]) for c in profile.towns if c in towns}
+    regions = db.get_meta("town_regions", {})
+    return [o for o in found if town_key(o["town"]) in chosen
+            or regions.get(town_key(o["town"])) in profile.regions]
+
+
+def _extras(db: Database, chat_id: int, profile: Profile) -> list[Outgoing]:
+    if not profile.apartments:
+        return []
+    out = []
+    for found, render in ((offers(db, profile), offers_message),
+                          (db.items("news"), news_message)):
+        fresh = [i for i in found if not db.item_was_sent(chat_id, i["id"])]
+        for start in range(0, len(fresh), DIGEST_SIZE):
+            chunk = fresh[start:start + DIGEST_SIZE]
+            out.append(Outgoing(render(chunk), items=[i["id"] for i in chunk]))
+    return out
 
 
 def plan(db: Database, chat_id: int, profile: Profile, cursor: int,
@@ -75,4 +103,5 @@ def plan(db: Database, chat_id: int, profile: Profile, cursor: int,
         if not db.was_sent(chat_id, tender.id, f"closing:{tender.closes}"):
             closing.append((tender, short_note(tender)))
     out += _digests("⏰ נסגרים בימים הקרובים", closing)
+    out += _extras(db, chat_id, profile)
     return out

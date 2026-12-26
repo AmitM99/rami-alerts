@@ -16,14 +16,16 @@ from telegram.ext import (Application, ApplicationBuilder, CallbackQueryHandler,
 from . import codes, texts
 from .collect import collect
 from .db import Database
-from .messages import profile_summary, tender_card
+from .extras import collect_extras, town_key
+from .messages import (news_message, odds_message, offers_message, profile_summary,
+                       tender_card)
 from .models import TZ, Profile
-from .notify import matches, plan
+from .notify import DIGEST_SIZE, matches, offers, plan
 from .rami import RamiClient
 
 log = logging.getLogger(__name__)
 
-STEPS = ("about", "home", "places", "purposes", "kinds", "budget", "area")
+STEPS = ("about", "home", "places", "purposes", "kinds", "budget", "area", "apartments")
 ABOUT = ("reservist", "active_reservist", "combat_reservist", "homeless", "disability",
          "minority_security")
 TOGGLES = {
@@ -66,6 +68,9 @@ def keyboard(step: str, draft: Profile, towns: dict[int, str] | None = None) -> 
         if step == "places":
             rows += _rows([_button(texts.REMOVE_TOWN.format(towns.get(code, code)),
                                    f"r:places:{code}") for code in draft.towns])
+    elif step == "apartments":
+        return InlineKeyboardMarkup([[_button(texts.APARTMENTS_YES, "v:apartments:1"),
+                                      _button(texts.APARTMENTS_NO, "v:apartments:0")]])
     elif step in AMOUNTS:
         template = texts.BUDGET_OPTION if step == "budget" else texts.AREA_OPTION
         rows = _rows([_button(template.format(v), f"v:{step}:{v}") for v in AMOUNTS[step]])
@@ -104,6 +109,8 @@ async def _finish(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     # Everything that already matches is available through /list; alerts are for what is new.
     for tender, _ in found:
         db.mark_sent(chat_id, tender.id, "new")
+    for item in db.items("offer") + db.items("news"):
+        db.mark_item_sent(chat_id, item["id"])
     if not db.active_tenders():
         await update.effective_chat.send_message(texts.NO_DATA_YET)
     elif not found:
@@ -153,6 +160,28 @@ async def list_matches(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
     await _send_page(update, context, 0)
 
 
+async def news(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    db = _db(context)
+    profile = db.profile(update.effective_chat.id) or Profile()
+    found = offers(db, profile)[:DIGEST_SIZE]
+    if found:
+        await update.effective_chat.send_message(offers_message(found))
+    latest = db.items("news")[:DIGEST_SIZE]
+    await update.effective_chat.send_message(news_message(latest) if latest else texts.NO_NEWS)
+
+
+async def odds(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    town = " ".join(context.args or [])
+    if not town:
+        await update.effective_chat.send_message(texts.ODDS_USAGE)
+        return
+    stats = _db(context).get_meta("town_stats", {})
+    wanted = town_key(town)
+    found = stats.get(wanted) or next(
+        (entry for key, entry in sorted(stats.items()) if len(wanted) >= 3 and wanted in key), None)
+    await update.effective_chat.send_message(odds_message(found) if found else texts.ODDS_NONE)
+
+
 async def stop(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.effective_chat.send_message(
         texts.STOP_CONFIRM,
@@ -176,6 +205,8 @@ def _valid(action: str, step: str, value: str) -> bool:
         return False
     if action == "t":
         return int(value) in TOGGLES.get(step, {})
+    if action == "v" and step == "apartments":
+        return int(value) in (0, 1)
     if action == "v":
         return step in AMOUNTS and int(value) in (0, *AMOUNTS[step])
     return (action, step) in (("h", "home"), ("a", "places"), ("r", "places"))
@@ -216,7 +247,10 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             draft.home_town = None
             await _advance(update, context, step)
         elif action == "v":
-            setattr(draft, "budget" if step == "budget" else "min_area", int(value) or None)
+            if step == "apartments":
+                draft.apartments = value == "1"
+            else:
+                setattr(draft, "budget" if step == "budget" else "min_area", int(value) or None)
             await _advance(update, context, step)
         elif action == "h":
             if int(value) in towns:
@@ -262,6 +296,7 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 def refresh(path: Path) -> None:
     db = Database(path)
     try:
+        collect_extras(db)  # never raises for a source that is down
         collect(RamiClient(), db)
     finally:
         db.close()
@@ -289,6 +324,8 @@ async def _deliver_to(context: ContextTypes.DEFAULT_TYPE, chat_id: int, profile:
             return
         for tender_id, kind in message.marks:
             db.mark_sent(chat_id, tender_id, kind)
+        for item_id in message.items:
+            db.mark_item_sent(chat_id, item_id)
         if message.cursor is not None:
             db.set_change_cursor(chat_id, message.cursor)
     if not any(m.cursor is not None for m in messages):
@@ -346,6 +383,7 @@ def build_app(token: str, db_path: Path) -> Application:
     app.bot_data.update(db=db, db_path=db_path, lock=asyncio.Lock())
     private = filters.ChatType.PRIVATE
     for name, handler in (("start", start), ("profile", show_profile), ("list", list_matches),
+                          ("news", news), ("odds", odds),
                           ("stop", stop), ("help", help_command)):
         app.add_handler(CommandHandler(name, handler, filters=private))
     app.add_handler(CallbackQueryHandler(on_button))

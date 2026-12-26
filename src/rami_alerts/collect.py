@@ -9,6 +9,7 @@ from datetime import datetime
 import httpx
 
 from .db import Database
+from .extras import town_key
 from .models import TZ, Tender, parse_date
 from .rami import RamiClient, parse_row, with_details
 
@@ -51,6 +52,8 @@ def collect(client: RamiClient, db: Database, rotation: int = ROTATION) -> Summa
 
     towns = client.towns()
     db.save_towns(towns)
+    db.set_meta("town_regions", {town_key(towns[r["KodYeshuv"]]): r.get("KodMerchav")
+                                 for r in rows if r.get("KodYeshuv") in towns})
     tags = client.population_map()
     _check_tags(tags, rows, previous)
     to_refresh = set(db.stale_details(rotation)) | db.missing_details()
