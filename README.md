@@ -43,6 +43,7 @@ news RSS feeds ────────┘   (daily)    + change history
 | Delivery is recorded after sending | A failed send is retried on the next run. One broken profile cannot block other users. |
 | Untrusted input everywhere | Source text is HTML-escaped, only web links are kept, and button data from the client is validated against what the keyboards can send. |
 | No scraping where it is forbidden | The lottery registration site does not allow automated collection, so the bot uses open datasets and headlines, and links users to the official site. |
+| Public bot, hostile traffic assumed | Per-chat rate limit, short back-off so one chat cannot hold up the daily run, capped and cleaned feed text, the token stripped from every log line, deleted profiles overwritten on disk. |
 | Pure matching function | Profile, tender and time in, verdict out. The rules are tested without a network or a database. |
 
 ## Tech stack
