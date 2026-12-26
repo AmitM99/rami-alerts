@@ -86,8 +86,8 @@ def profile_summary(profile: Profile, towns: dict[int, str]) -> str:
         for flag, label in (
             (profile.reservist, "מילואים"),
             (profile.active_reservist, "מילואים פעילים"),
-            (profile.combat_reservist, "לוחם מילואים"),
-            (profile.homeless, "חסר דיור"),
+            (profile.combat_reservist, "שירות לוחם"),
+            (profile.homeless, "ללא דירה"),
             (profile.disability, "מוגבלות"),
             (profile.minority_security, "בני מיעוטים מומלצי כוחות הביטחון"),
         )

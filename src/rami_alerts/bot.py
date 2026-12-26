@@ -328,8 +328,17 @@ async def on_error(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
     log.warning("handler failed: %s", type(context.error).__name__)
 
 
+async def describe(app: Application) -> None:
+    """Keep the command menu and the bot's description in step with the code."""
+    try:
+        await app.bot.set_my_commands(texts.COMMANDS)
+        await app.bot.set_my_description(texts.DESCRIPTION)
+    except TelegramError as error:
+        log.warning("could not update bot description: %s", type(error).__name__)
+
+
 def build_app(token: str, db_path: Path) -> Application:
-    app = (ApplicationBuilder().token(token)
+    app = (ApplicationBuilder().token(token).post_init(describe)
            .defaults(Defaults(parse_mode=ParseMode.HTML,
                               link_preview_options=LinkPreviewOptions(is_disabled=True)))
            .build())

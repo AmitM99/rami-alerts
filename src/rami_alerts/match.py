@@ -81,7 +81,7 @@ def _match_populations(profile: Profile, tender: Tender, result: Match) -> bool:
     if not found and not open_to_all:
         # Council membership cannot be derived from the town, so do not rule it out.
         if profile.home_town is not None and tags & _council_tags(profile):
-            result.warnings.append("יש עדיפות לתושבי מועצה אזורית, בדוק אם זו שלך")
+            result.warnings.append("יש עדיפות לתושבי מועצה אזורית, כדאי לבדוק אם זו המועצה הרלוונטית")
             return True
         return False
 
@@ -90,7 +90,7 @@ def _match_populations(profile: Profile, tender: Tender, result: Match) -> bool:
     if not found:
         result.reasons.append("פתוח גם לכלל הציבור")
     if codes.HOMELESS in tags and not open_to_all and not profile.homeless:
-        result.warnings.append("מתויג גם לחסרי דיור, בדוק בחוברת אם זה תנאי")
+        result.warnings.append("מתויג גם לחסרי דיור, כדאי לבדוק בחוברת אם זה תנאי")
     return True
 
 
