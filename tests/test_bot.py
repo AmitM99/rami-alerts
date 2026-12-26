@@ -1,15 +1,18 @@
 """Drive the handlers with a stand-in for Telegram."""
 
 import asyncio
+import logging
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
-from telegram.error import Forbidden, TimedOut
+from telegram.error import Forbidden, RetryAfter, TimedOut
 from telegram.ext import ApplicationHandlerStop
 
 from rami_alerts import bot, texts
+from rami_alerts.__main__ import HideToken
 from rami_alerts.bot import THROTTLE_LIMIT, throttle
+from rami_alerts.db import Database
 from rami_alerts.collect import collect
 from rami_alerts.models import Profile
 
@@ -141,3 +144,23 @@ def test_flooding_chat_is_dropped_without_affecting_others():
 
 def test_texts_are_not_mixed_up():
     assert texts.FOUND.count("{}") == 3 and "{}" not in texts.TOWN_NOT_FOUND
+
+
+def test_long_telegram_back_off_does_not_hold_up_others(context):
+    context.bot.send_message = AsyncMock(side_effect=RetryAfter(300))
+    with pytest.raises(RetryAfter):
+        asyncio.run(bot._send(context, 7, "x"))
+    assert context.bot.send_message.await_count == 1
+
+
+def test_token_never_reaches_the_log():
+    record = logging.LogRecord("t", logging.ERROR, "", 0, "bad url /botSECRET/getMe", None, None)
+    assert "SECRET" not in HideToken("SECRET").format(record)
+
+
+def test_deleted_profile_is_overwritten_on_disk(tmp_path):
+    database = Database(tmp_path / "x.db")
+    database.save_profile(7, Profile(home_town=987654321))
+    database.delete_user(7)
+    database.close()
+    assert b"987654321" not in (tmp_path / "x.db").read_bytes()

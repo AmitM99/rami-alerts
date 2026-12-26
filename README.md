@@ -9,6 +9,8 @@
 
 ![Rami Alerts: profile wizard, a matched tender and past lottery odds](assets/screens.png)
 
+<sub>Screenshots use a made-up test profile.</sub>
+
 <sub>Unofficial project, not affiliated with the Israel Land Authority or the Ministry of Construction and Housing. The tender booklet is the only binding source.</sub>
 
 ## Why I built it
