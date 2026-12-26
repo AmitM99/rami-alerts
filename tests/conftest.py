@@ -3,6 +3,7 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
+import time_machine
 
 from rami_alerts.db import Database
 from rami_alerts.models import TZ
@@ -15,6 +16,13 @@ NOW = datetime(2026, 12, 26, 12, tzinfo=TZ)
 
 def load(name):
     return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+
+
+@pytest.fixture(autouse=True)
+def frozen_date():
+    """The captured tenders have real closing dates: run every test as of the capture day."""
+    with time_machine.travel(NOW, tick=True):
+        yield
 
 
 @pytest.fixture
