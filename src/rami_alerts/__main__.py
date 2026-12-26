@@ -38,9 +38,15 @@ def main(argv: list[str] | None = None) -> None:
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     if not token:
         parser.error("TELEGRAM_BOT_TOKEN is not set (see .env.example)")
+    from telegram.error import InvalidToken
+
     from .bot import build_app
 
-    build_app(token, db_path).run_polling()
+    try:
+        build_app(token, db_path).run_polling()
+    except InvalidToken:
+        # The library's message contains the token, so do not let it reach the logs.
+        raise SystemExit("Telegram rejected TELEGRAM_BOT_TOKEN") from None
 
 
 if __name__ == "__main__":

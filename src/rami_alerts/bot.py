@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import time
+from datetime import datetime, time, timedelta
 from pathlib import Path
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, LinkPreviewOptions, Update
 from telegram.constants import ParseMode
-from telegram.error import Forbidden, TelegramError
+from telegram.error import Forbidden, RetryAfter, TelegramError
 from telegram.ext import (Application, ApplicationBuilder, CallbackQueryHandler,
                           CommandHandler, ContextTypes, Defaults, MessageHandler, filters)
 
@@ -26,9 +26,16 @@ log = logging.getLogger(__name__)
 STEPS = ("about", "home", "places", "purposes", "kinds", "budget", "area")
 ABOUT = ("reservist", "active_reservist", "combat_reservist", "homeless", "disability",
          "minority_security")
-TOGGLES = {"purposes": codes.PURPOSES, "kinds": codes.KINDS, "places": codes.REGIONS}
+TOGGLES = {
+    "purposes": {group: label for group, (label, _) in codes.PURPOSE_GROUPS.items()},
+    "kinds": codes.KINDS,
+    "places": codes.REGIONS,
+}
 AMOUNTS = {"budget": (500_000, 1_000_000, 2_000_000, 4_000_000), "area": (250, 400, 500, 1000)}
 LIST_PAGE = 5
+RETRY_SECONDS = 3600
+# APScheduler drops a job that starts over a second late unless told otherwise.
+LATE_OK = {"misfire_grace_time": None, "coalesce": True}
 
 
 def _button(label: str, data: str) -> InlineKeyboardButton:
@@ -43,7 +50,8 @@ def _db(context: ContextTypes.DEFAULT_TYPE) -> Database:
     return context.application.bot_data["db"]
 
 
-def keyboard(step: str, draft: Profile) -> InlineKeyboardMarkup:
+def keyboard(step: str, draft: Profile, towns: dict[int, str] | None = None) -> InlineKeyboardMarkup:
+    towns = towns or {}
     def mark(on: bool, label: str) -> str:
         return f"✅ {label}" if on else label
 
@@ -54,21 +62,28 @@ def keyboard(step: str, draft: Profile) -> InlineKeyboardMarkup:
     elif step in TOGGLES:
         chosen = draft.regions if step == "places" else getattr(draft, step)
         rows = _rows([_button(mark(code in chosen, label), f"t:{step}:{code}")
-                      for code, label in TOGGLES[step].items() if code not in (0, 8)])
+                      for code, label in TOGGLES[step].items()])
+        if step == "places":
+            rows += _rows([_button(texts.REMOVE_TOWN.format(towns.get(code, code)),
+                                   f"r:places:{code}") for code in draft.towns])
     elif step in AMOUNTS:
         template = texts.BUDGET_OPTION if step == "budget" else texts.AREA_OPTION
         rows = _rows([_button(template.format(v), f"v:{step}:{v}") for v in AMOUNTS[step]])
         rows.append([_button(texts.NO_LIMIT, f"v:{step}:0")])
         return InlineKeyboardMarkup(rows)
-    rows.append([_button(texts.SKIP if step == "home" else texts.NEXT, f"n:{step}")])
+    if step == "home" and draft.home_town:
+        name = towns.get(draft.home_town, draft.home_town)
+        rows.append([_button(texts.CLEAR_HOME.format(name), "c:home")])
+    skip = step == "home" and not draft.home_town
+    rows.append([_button(texts.SKIP if skip else texts.NEXT, f"n:{step}")])
     return InlineKeyboardMarkup(rows)
 
 
 async def _show(update: Update, context: ContextTypes.DEFAULT_TYPE, step: str) -> None:
     context.user_data["step"] = step
     draft = context.user_data["draft"]
-    await update.effective_chat.send_message(texts.QUESTIONS[step],
-                                             reply_markup=keyboard(step, draft))
+    await update.effective_chat.send_message(
+        texts.QUESTIONS[step], reply_markup=keyboard(step, draft, _db(context).towns()))
 
 
 async def _advance(update: Update, context: ContextTypes.DEFAULT_TYPE, step: str) -> None:
@@ -149,6 +164,23 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
     await update.effective_chat.send_message(texts.HELP)
 
 
+def _valid(action: str, step: str, value: str) -> bool:
+    """Callback data comes from the client, so accept only what our keyboards can send."""
+    if action == "n":
+        return True
+    if action == "c":
+        return step == "home"
+    if action == "t" and step == "about":
+        return value in ABOUT
+    if not value.isdigit():
+        return False
+    if action == "t":
+        return int(value) in TOGGLES.get(step, {})
+    if action == "v":
+        return step in AMOUNTS and int(value) in (0, *AMOUNTS[step])
+    return (action, step) in (("h", "home"), ("a", "places"), ("r", "places"))
+
+
 async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     query = update.callback_query
     await query.answer()
@@ -159,7 +191,8 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         context.user_data["draft"] = saved or Profile()
         await _show(update, context, STEPS[0])
     elif action == "l":
-        await _send_page(update, context, int(rest))
+        if rest.isdigit():
+            await _send_page(update, context, int(rest))
     elif action == "s":
         if rest == "yes":
             _db(context).delete_user(update.effective_chat.id)
@@ -173,27 +206,38 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         # Buttons of an old message, or from before a restart.
         if draft is None or step != context.user_data.get("step"):
             await update.effective_chat.send_message(texts.EXPIRED)
-        elif action == "n":
+            return
+        if not _valid(action, step, value):
+            return
+        towns = _db(context).towns()
+        if action == "n":
+            await _advance(update, context, step)
+        elif action == "c":
+            draft.home_town = None
             await _advance(update, context, step)
         elif action == "v":
             setattr(draft, "budget" if step == "budget" else "min_area", int(value) or None)
             await _advance(update, context, step)
-        elif action == "t":
-            if step == "about":
+        elif action == "h":
+            if int(value) in towns:
+                draft.home_town = int(value)
+                await _advance(update, context, step)
+        elif action == "a":
+            if int(value) in towns and int(value) not in draft.towns:
+                draft.towns.append(int(value))
+            await update.effective_chat.send_message(
+                texts.TOWN_ADDED, reply_markup=keyboard(step, draft, towns))
+        else:
+            if action == "r":
+                if int(value) in draft.towns:
+                    draft.towns.remove(int(value))
+            elif step == "about":
                 setattr(draft, value, not getattr(draft, value))
             else:
                 chosen = draft.regions if step == "places" else getattr(draft, step)
                 code = int(value)
                 chosen.remove(code) if code in chosen else chosen.append(code)
-            await query.edit_message_reply_markup(keyboard(step, draft))
-        elif action == "h":
-            draft.home_town = int(value)
-            await _advance(update, context, step)
-        elif action == "a":
-            if int(value) not in draft.towns:
-                draft.towns.append(int(value))
-            await update.effective_chat.send_message(
-                texts.TOWN_ADDED, reply_markup=keyboard(step, draft))
+            await query.edit_message_reply_markup(keyboard(step, draft, towns))
 
 
 async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -223,29 +267,65 @@ def refresh(path: Path) -> None:
         db.close()
 
 
+async def _send(context: ContextTypes.DEFAULT_TYPE, chat_id: int, text: str) -> None:
+    try:
+        await context.bot.send_message(chat_id, text)
+    except RetryAfter as error:
+        wait = error.retry_after
+        await asyncio.sleep(getattr(wait, "total_seconds", lambda: wait)())
+        await context.bot.send_message(chat_id, text)
+
+
+async def _deliver_to(context: ContextTypes.DEFAULT_TYPE, chat_id: int, profile: Profile,
+                      cursor: int) -> None:
+    db = _db(context)
+    latest = db.last_change_id()
+    messages = plan(db, chat_id, profile, cursor, latest=latest)
+    for message in messages:
+        if db.profile(chat_id) is None:  # /stop arrived while we were sending
+            return
+        await _send(context, chat_id, message.text)
+        if db.profile(chat_id) is None:
+            return
+        for tender_id, kind in message.marks:
+            db.mark_sent(chat_id, tender_id, kind)
+        if message.cursor is not None:
+            db.set_change_cursor(chat_id, message.cursor)
+    if not any(m.cursor is not None for m in messages):
+        db.set_change_cursor(chat_id, latest)
+
+
 async def deliver(context: ContextTypes.DEFAULT_TYPE) -> None:
     db = _db(context)
     for chat_id, profile, cursor in db.users():
-        latest = db.last_change_id()
         try:
-            for message in plan(db, chat_id, profile, cursor):
-                await context.bot.send_message(chat_id, message.text)
-                for tender_id, kind in message.marks:
-                    db.mark_sent(chat_id, tender_id, kind)
-            db.set_change_cursor(chat_id, latest)
+            await _deliver_to(context, chat_id, profile, cursor)
         except Forbidden:  # the user blocked the bot
             db.delete_user(chat_id)
         except TelegramError as error:
             log.warning("delivery failed: %s", type(error).__name__)
+        except Exception:  # one broken profile must not silence everyone else
+            log.exception("delivery failed")
 
 
 async def daily(context: ContextTypes.DEFAULT_TYPE) -> None:
-    try:
-        await asyncio.to_thread(refresh, context.application.bot_data["db_path"])
-    except Exception:
-        log.exception("collection failed, nothing sent")
+    lock = context.application.bot_data["lock"]
+    if lock.locked():
         return
-    await deliver(context)
+    async with lock:
+        try:
+            await asyncio.to_thread(refresh, context.application.bot_data["db_path"])
+        except Exception:
+            log.exception("collection failed")
+            if context.job and context.job.name != "retry":
+                context.job_queue.run_once(daily, when=RETRY_SECONDS, name="retry",
+                                           job_kwargs=LATE_OK)
+        # Also after a failure: closing reminders only need what is already stored.
+        await deliver(context)
+
+
+async def on_error(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
+    log.warning("handler failed: %s", type(context.error).__name__)
 
 
 def build_app(token: str, db_path: Path) -> Application:
@@ -253,14 +333,17 @@ def build_app(token: str, db_path: Path) -> Application:
            .defaults(Defaults(parse_mode=ParseMode.HTML,
                               link_preview_options=LinkPreviewOptions(is_disabled=True)))
            .build())
-    app.bot_data.update(db=Database(db_path), db_path=db_path)
+    db = Database(db_path)
+    app.bot_data.update(db=db, db_path=db_path, lock=asyncio.Lock())
     private = filters.ChatType.PRIVATE
     for name, handler in (("start", start), ("profile", show_profile), ("list", list_matches),
                           ("stop", stop), ("help", help_command)):
         app.add_handler(CommandHandler(name, handler, filters=private))
     app.add_handler(CallbackQueryHandler(on_button))
     app.add_handler(MessageHandler(private & filters.TEXT & ~filters.COMMAND, on_text))
-    app.job_queue.run_daily(daily, time(hour=8, tzinfo=TZ))
-    if not app.bot_data["db"].active_tenders():
-        app.job_queue.run_once(daily, when=1)
+    app.add_error_handler(on_error)
+    app.job_queue.run_daily(daily, time(hour=8, tzinfo=TZ), job_kwargs=LATE_OK)
+    collected = db.collected_at()
+    if collected is None or datetime.now(TZ) - collected > timedelta(hours=24):
+        app.job_queue.run_once(daily, when=1, name="catch-up", job_kwargs=LATE_OK)
     return app

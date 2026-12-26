@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from . import codes
-from .models import TZ, Profile, Tender, parse_date
+from .models import TZ, Lot, Profile, Tender, parse_date
 
 
 @dataclass
@@ -28,14 +28,13 @@ def match(profile: Profile, tender: Tender, now: datetime | None = None) -> Matc
         return Match(False)
     if profile.kinds and tender.kind not in profile.kinds:
         return Match(False)
-    if profile.purposes and tender.purpose not in profile.purposes:
+    if profile.purposes and codes.purpose_group(tender.purpose) not in profile.purposes:
         return Match(False)
 
     result = Match(True)
     if not (_match_place(profile, tender, result)
             and _match_populations(profile, tender, result)
-            and _match_budget(profile, tender, result)
-            and _match_area(profile, tender, result)):
+            and _match_lots(profile, tender, result)):
         return Match(False)
     return result
 
@@ -81,7 +80,7 @@ def _match_populations(profile: Profile, tender: Tender, result: Match) -> bool:
     open_to_all = codes.GENERAL_PUBLIC in tags
     if not found and not open_to_all:
         # Council membership cannot be derived from the town, so do not rule it out.
-        if profile.home_town is not None and tags & codes.COUNCIL_LEVEL:
+        if profile.home_town is not None and tags & _council_tags(profile):
             result.warnings.append("יש עדיפות לתושבי מועצה אזורית, בדוק אם זו שלך")
             return True
         return False
@@ -95,31 +94,37 @@ def _match_populations(profile: Profile, tender: Tender, result: Match) -> bool:
     return True
 
 
-def _match_budget(profile: Profile, tender: Tender, result: Match) -> bool:
-    if profile.budget is None:
-        return True
-    cheapest = tender.cheapest_cost
-    if cheapest is None:
-        result.warnings.append("לא פורסם מחיר, אי אפשר לבדוק תקציב")
-        return True
-    if cheapest > profile.budget:
-        # A lot without a published price might still fit.
-        if any(lot.total_cost is None for lot in tender.lots):
-            result.warnings.append("חלק מהמגרשים מעל התקציב, לאחרים אין מחיר")
-            return True
-        return False
-    result.reasons.append(f"מחיר סף ופיתוח מ-{cheapest:,.0f} ₪, בתוך התקציב")
-    return True
+def _council_tags(profile: Profile) -> set[int]:
+    """Council-level local tags the user could belong to."""
+    wanted = {15}
+    if profile.combat_reservist:
+        wanted.add(10)
+    if profile.active_reservist:
+        wanted.add(12)
+    return wanted
 
 
-def _match_area(profile: Profile, tender: Tender, result: Match) -> bool:
-    if profile.min_area is None:
+def _match_lots(profile: Profile, tender: Tender, result: Match) -> bool:
+    """Budget and plot size must hold for the same lot. Unpublished values cannot rule it out."""
+    if profile.budget is None and profile.min_area is None:
         return True
-    areas = [lot.area for lot in tender.lots if lot.area is not None]
-    if not areas:
-        result.warnings.append("לא פורסם שטח מגרש")
-        return True
-    if max(areas) < profile.min_area:
+    lots = tender.lots or (Lot(),)
+    fitting = [
+        lot for lot in lots
+        if (profile.budget is None or lot.total_cost is None or lot.total_cost <= profile.budget)
+        and (profile.min_area is None or lot.area is None or lot.area >= profile.min_area)
+    ]
+    if not fitting:
         return False
-    result.reasons.append(f"יש מגרש של {profile.min_area:,} מ\"ר ומעלה")
+    if profile.budget is not None:
+        costs = [lot.total_cost for lot in fitting if lot.total_cost is not None]
+        if costs:
+            result.reasons.append(f"מחיר סף ופיתוח מ-{min(costs):,.0f} ₪, בתוך התקציב")
+        else:
+            result.warnings.append("לא פורסם מחיר, אי אפשר לבדוק תקציב")
+    if profile.min_area is not None:
+        if any(lot.area is not None for lot in fitting):
+            result.reasons.append(f"יש מגרש של {profile.min_area:,} מ\"ר ומעלה")
+        else:
+            result.warnings.append("לא פורסם שטח מגרש")
     return True

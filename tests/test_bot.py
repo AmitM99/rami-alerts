@@ -40,13 +40,13 @@ async def test_wizard_end_to_end(client, db, context, chat):
     await bot.on_text(update(chat, text="באר שבע"), context)
     button = chat.send_message.call_args.kwargs["reply_markup"].inline_keyboard[0][0]
     await bot.on_button(update(chat, button.callback_data), context)
-    for data in ("t:places:2", "n:places", "t:purposes:2", "n:purposes", "n:kinds",
+    for data in ("t:places:2", "n:places", "t:purposes:1", "n:purposes", "n:kinds",
                  "v:budget:0", "v:area:250"):
         await bot.on_button(update(chat, data), context)
 
     profile = db.profile(7)
     assert profile.reservist and profile.home_town and profile.regions == [2]
-    assert (profile.purposes, profile.budget, profile.min_area) == ([2], None, 250)
+    assert (profile.purposes, profile.budget, profile.min_area) == ([1], None, 250)
     assert "draft" not in context.user_data
     assert any("הפרופיל שלך" in text for text in sent(chat))
 
@@ -91,5 +91,30 @@ def test_callback_data_fits_telegram_limit():
 
 def test_app_builds_with_daily_job(tmp_path):
     app = bot.build_app("123:fake-token-for-tests", tmp_path / "x.db")
-    assert {job.name for job in app.job_queue.jobs()} == {"daily"}
+    assert {job.name for job in app.job_queue.jobs()} == {"daily", "catch-up"}
     app.bot_data["db"].close()
+
+
+async def test_forged_button_data_is_ignored(db, context, chat):
+    await bot.on_button(update(chat, "w:begin"), context)
+    for data in ("t:about:towns", "t:about:__class__", "v:about:5", "a:about:1", "l:x"):
+        await bot.on_button(update(chat, data), context)
+    assert context.user_data["draft"] == Profile()
+
+
+async def test_broken_profile_does_not_block_other_users(client, db, context):
+    collect(client, db)
+    db.save_profile(1, Profile(towns=True))
+    db.save_profile(7, Profile())
+    await bot.deliver(context)
+    assert {call.args[0] for call in context.bot.send_message.call_args_list} == {7}
+
+
+async def test_saved_town_can_be_removed(client, db, context, chat):
+    collect(client, db)
+    town = next(iter(db.towns()))
+    db.save_profile(7, Profile(towns=[town], home_town=town))
+    for data in ("w:begin", "n:about", "c:home", f"r:places:{town}"):
+        await bot.on_button(update(chat, data), context)
+    draft = context.user_data["draft"]
+    assert (draft.towns, draft.home_town) == ([], None)

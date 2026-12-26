@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS sent (
     kind TEXT NOT NULL,
     PRIMARY KEY (chat_id, tender_id, kind)
 );
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS towns (code INTEGER PRIMARY KEY, name TEXT NOT NULL);
 """
 
@@ -45,6 +46,8 @@ def _now() -> str:
 
 class Database:
     def __init__(self, path: str | Path):
+        # Profiles hold personal details: keep the file private to its owner.
+        Path(path).touch(mode=0o600, exist_ok=True)
         self.conn = sqlite3.connect(path, timeout=30)
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(SCHEMA)
@@ -62,7 +65,10 @@ class Database:
         rows = self.conn.execute("SELECT data FROM tenders WHERE active=1").fetchall()
         return [Tender.from_dict(json.loads(r["data"])) for r in rows]
 
-    def save_tender(self, tender: Tender, details_fetched: bool) -> None:
+    def save_tender(self, tender: Tender, details_fetched: bool,
+                    changes: tuple[tuple[str, object, object], ...] = (),
+                    details_stale: bool = False) -> None:
+        """Store a tender together with its changes, so neither is saved without the other."""
         stamp = _now() if details_fetched else None
         with self.conn:
             self.conn.execute(
@@ -71,6 +77,14 @@ class Database:
                 "details_at=COALESCE(excluded.details_at, tenders.details_at)",
                 (tender.id, json.dumps(tender.to_dict(), ensure_ascii=False), stamp),
             )
+            if details_stale:
+                self.conn.execute("UPDATE tenders SET details_at=NULL WHERE id=?", (tender.id,))
+            for field, old, new in changes:
+                self._insert_change(tender.id, field, old, new)
+
+    def has_details(self, tender_id: int) -> bool:
+        row = self.conn.execute("SELECT details_at FROM tenders WHERE id=?", (tender_id,)).fetchone()
+        return bool(row and row["details_at"])
 
     def stale_details(self, limit: int) -> list[int]:
         rows = self.conn.execute(
@@ -93,10 +107,13 @@ class Database:
 
     def add_change(self, tender_id: int, field: str, old: object, new: object) -> None:
         with self.conn:
-            self.conn.execute(
-                "INSERT INTO changes (tender_id, field, old, new, at) VALUES (?,?,?,?,?)",
-                (tender_id, field, json.dumps(old), json.dumps(new), _now()),
-            )
+            self._insert_change(tender_id, field, old, new)
+
+    def _insert_change(self, tender_id: int, field: str, old: object, new: object) -> None:
+        self.conn.execute(
+            "INSERT INTO changes (tender_id, field, old, new, at) VALUES (?,?,?,?,?)",
+            (tender_id, field, json.dumps(old), json.dumps(new), _now()),
+        )
 
     def changes_after(self, cursor: int) -> list[sqlite3.Row]:
         return self.conn.execute("SELECT * FROM changes WHERE id>? ORDER BY id", (cursor,)).fetchall()
@@ -146,6 +163,17 @@ class Database:
                 "INSERT OR IGNORE INTO sent (chat_id, tender_id, kind) VALUES (?,?,?)",
                 (chat_id, tender_id, kind),
             )
+
+    # meta
+
+    def mark_collected(self) -> None:
+        with self.conn:
+            self.conn.execute(
+                "INSERT OR REPLACE INTO meta (key, value) VALUES ('collected_at', ?)", (_now(),))
+
+    def collected_at(self) -> datetime | None:
+        row = self.conn.execute("SELECT value FROM meta WHERE key='collected_at'").fetchone()
+        return datetime.fromisoformat(row["value"]) if row else None
 
     # towns
 

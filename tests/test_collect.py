@@ -40,3 +40,42 @@ def test_suspiciously_small_result_closes_nothing(client, db):
     with pytest.raises(SuspiciousResult):
         collect(client, db)
     assert len(db.active_tenders()) == 457
+
+
+def test_one_broken_record_does_not_stop_the_run(client, db):
+    client.lots[20260295] = [None, {"Shetach": "?"}]
+    original = client.details
+
+    def details(tender_id):
+        if tender_id == 20260321:
+            raise KeyError("broken")
+        return original(tender_id)
+
+    client.details = details
+    client.rows[0]["SgiraDate"] = "not a date"
+    summary = collect(client, db)
+    assert summary.errors == 1 and len(db.active_tenders()) == 456
+    assert db.tender(client.rows[0]["MichrazID"]).closes is None
+
+
+def test_lost_population_tags_abort_the_run(client, db):
+    collect(client, db)
+    client.tags = {}
+    with pytest.raises(SuspiciousResult):
+        collect(client, db)
+    assert db.tender(20220226).populations
+
+
+def test_failed_detail_fetch_is_retried_next_run(client, db):
+    collect(client, db)
+    original = client.details
+
+    def details(tender_id):
+        raise ValueError("bad")
+
+    client.details = details
+    collect(client, db, rotation=1)
+    client.details = original
+    client.detail_calls.clear()
+    collect(client, db, rotation=0)
+    assert len(client.detail_calls) == 1

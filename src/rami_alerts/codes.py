@@ -14,16 +14,44 @@ KINDS = {
     11: "החברה לפיתוח עכו",
 }
 
+# Table -1. (Table 318 has the same name but numbers the values differently.)
 PURPOSES = {
-    1: "בנייה רוויה",
-    2: "צמודת קרקע",
-    3: "דיור מוגן",
-    4: "תעסוקה",
-    5: "כרייה וחציבה",
-    6: "אנרגיה מתחדשת",
-    7: "תחנת כוח",
+    1: "צמודת קרקע",
+    2: "בנייה רוויה",
+    3: "מסחר ומשרדים",
+    4: "תעשייה",
+    5: "מוסדות ומבני ציבור",
+    7: "תחנת דלק",
+    8: "מלונאות",
+    9: "ספורט, נופש ותיירות",
+    10: "כרייה וחציבה",
+    11: "חקלאות",
+    12: "מגורים, מסחר ונופש",
+    13: "דיור מוגן",
+    18: "הטמנת פסולת",
+    20: "דיור להשכרה",
+    23: "אנרגיה מתחדשת",
+    25: "כרייה וחציבה",
+    26: "תעסוקה",
+    27: "תעסוקת נשים",
     99: "אחר",
 }
+
+# What the user picks: group id -> (label, source codes). Unlisted codes count as "other".
+PURPOSE_GROUPS = {
+    1: ("צמודת קרקע", frozenset({1})),
+    2: ("בנייה רוויה", frozenset({2})),
+    3: ("מגורים ומסחר", frozenset({12})),
+    4: ("השכרה ודיור מוגן", frozenset({13, 20})),
+    5: ("מסחר, תעשייה ותיירות", frozenset({3, 4, 8, 9, 26, 27})),
+    9: ("אחר", frozenset()),
+}
+OTHER_GROUP = 9
+
+
+def purpose_group(code: int) -> int:
+    return next((g for g, (_, members) in PURPOSE_GROUPS.items() if code in members), OTHER_GROUP)
+
 
 REGIONS = {
     1: "ירושלים",

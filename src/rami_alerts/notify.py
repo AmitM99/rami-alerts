@@ -13,12 +13,24 @@ from .models import TZ, Profile, Tender, parse_date
 
 CARD_LIMIT = 5
 REMIND_DAYS = 3
+DIGEST_SIZE = 10
 
 
 @dataclass
 class Outgoing:
     text: str
     marks: list[tuple[int, str]] = field(default_factory=list)  # (tender id, kind)
+    cursor: int | None = None  # change cursor to store once this message is sent
+
+
+def _digests(title: str, items: list[tuple[Tender, str]], kind: str | None = None) -> list[Outgoing]:
+    """Split a long list over several messages, so nothing is marked without being shown."""
+    out = []
+    for start in range(0, len(items), DIGEST_SIZE):
+        chunk = items[start:start + DIGEST_SIZE]
+        marks = [(t.id, kind or f"closing:{t.closes}") for t, _ in chunk] if kind != "" else []
+        out.append(Outgoing(digest(title, chunk), marks))
+    return out
 
 
 def matches(db: Database, profile: Profile, now: datetime | None = None) -> list[tuple[Tender, Match]]:
@@ -30,7 +42,7 @@ def matches(db: Database, profile: Profile, now: datetime | None = None) -> list
 
 
 def plan(db: Database, chat_id: int, profile: Profile, cursor: int,
-         now: datetime | None = None) -> list[Outgoing]:
+         now: datetime | None = None, latest: int | None = None) -> list[Outgoing]:
     now = now or datetime.now(TZ)
     found = matches(db, profile, now)
     out: list[Outgoing] = []
@@ -39,10 +51,7 @@ def plan(db: Database, chat_id: int, profile: Profile, cursor: int,
     for tender, result in fresh[:CARD_LIMIT]:
         out.append(Outgoing(tender_card(tender, result, now), [(tender.id, "new")]))
     rest = fresh[CARD_LIMIT:]
-    if rest:
-        items = [(t, short_note(t)) for t, _ in rest]
-        out.append(Outgoing(digest(f"עוד {len(rest)} מכרזים חדשים", items),
-                            [(t.id, "new") for t, _ in rest]))
+    out += _digests(f"עוד {len(rest)} מכרזים חדשים", [(t, short_note(t)) for t, _ in rest], "new")
 
     known = {t.id: t for t, _ in found if db.was_sent(chat_id, t.id, "new")}
 
@@ -50,20 +59,20 @@ def plan(db: Database, chat_id: int, profile: Profile, cursor: int,
         (known[row["tender_id"]],
          change_note(row["field"], json.loads(row["old"]), json.loads(row["new"])))
         for row in db.changes_after(cursor)
-        if row["tender_id"] in known
+        if row["tender_id"] in known and (latest is None or row["id"] <= latest)
     ]
     if changed:
-        out.append(Outgoing(digest("🔄 שינויים במכרזים שקיבלת", changed)))
+        messages = _digests("🔄 שינויים במכרזים שקיבלת", changed, "")
+        messages[-1].cursor = latest
+        out += messages
 
-    closing, marks = [], []
+    closing = []
     for tender in known.values():
         closes = parse_date(tender.closes)
         if not closes or (closes - now).days >= REMIND_DAYS:
             continue
-        kind = f"closing:{tender.closes}"  # a postponed tender gets a new reminder
-        if not db.was_sent(chat_id, tender.id, kind):
+        # A postponed tender gets a new reminder, because the kind includes the date.
+        if not db.was_sent(chat_id, tender.id, f"closing:{tender.closes}"):
             closing.append((tender, short_note(tender)))
-            marks.append((tender.id, kind))
-    if closing:
-        out.append(Outgoing(digest("⏰ נסגרים בימים הקרובים", closing), marks))
+    out += _digests("⏰ נסגרים בימים הקרובים", closing)
     return out

@@ -58,11 +58,9 @@ def _line(tender: Tender, note: str) -> str:
     return f'• <a href="{tender.url}">{escape(tender.place)}</a> · {escape(note)}'
 
 
-def digest(title: str, items: list[tuple[Tender, str]], limit: int = DIGEST_LIMIT) -> str:
+def digest(title: str, items: list[tuple[Tender, str]]) -> str:
     lines = [f"<b>{escape(title)}</b>", ""]
-    lines += [_line(tender, note) for tender, note in items[:limit]]
-    if len(items) > limit:
-        lines.append(f"ועוד {len(items) - limit}. לרשימה המלאה: /list")
+    lines += [_line(tender, note) for tender, note in items]
     lines.append(f"\n<i>{SOURCE_LINE}</i>")
     return "\n".join(lines)
 
@@ -101,7 +99,8 @@ def profile_summary(profile: Profile, towns: dict[int, str]) -> str:
         ("עליי", ", ".join(about) or "לא סומן"),
         ("יישוב מגורים", towns.get(profile.home_town, "לא צוין") if profile.home_town else "לא צוין"),
         ("איפה", ", ".join(places) or "כל הארץ"),
-        ("ייעוד", ", ".join(codes.PURPOSES[p] for p in profile.purposes) or "הכול"),
+        ("ייעוד", ", ".join(codes.PURPOSE_GROUPS[p][0] for p in profile.purposes
+                             if p in codes.PURPOSE_GROUPS) or "הכול"),
         ("סוגי מכרז", ", ".join(codes.KINDS[k] for k in profile.kinds) or "הכול"),
         ("תקציב", f"עד {profile.budget:,} ₪" if profile.budget else "בלי הגבלה"),
         ("שטח מגרש", f"מ-{profile.min_area:,} מ\"ר" if profile.min_area else "בלי הגבלה"),

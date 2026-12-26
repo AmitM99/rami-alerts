@@ -9,6 +9,8 @@ BEGIN = "בוא נתחיל"
 NEXT = "המשך ←"
 SKIP = "דלג ←"
 NO_LIMIT = "בלי הגבלה"
+CLEAR_HOME = "מחק את {}"
+REMOVE_TOWN = "✅ {} ✕"
 EDIT = "עריכה"
 MORE = "עוד"
 

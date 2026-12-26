@@ -1,3 +1,4 @@
+from rami_alerts import codes
 from rami_alerts.match import match
 from rami_alerts.models import Lot, Profile, Tender
 
@@ -11,6 +12,7 @@ def tender(**kwargs):
 
 
 def run(profile=None, **kwargs):
+    kwargs.setdefault("purpose", 1)
     return match(profile or Profile(), tender(**kwargs), NOW)
 
 
@@ -20,7 +22,7 @@ def test_closed_tender_never_matches():
 
 def test_kind_and_purpose_preferences_filter():
     assert not run(kind=5).matched
-    assert not run(Profile(purposes=[1])).matched
+    assert not run(purpose=2, profile=Profile(purposes=[1])).matched
 
 
 def test_region_or_town_is_enough():
@@ -80,3 +82,22 @@ def test_min_area():
     lots = (Lot(area=300),)
     assert not run(Profile(min_area=500), lots=lots).matched
     assert run(Profile(min_area=250), lots=lots).matched
+
+
+def test_budget_and_area_must_hold_for_the_same_lot():
+    lots = (Lot(area=200, min_price=500_000), Lot(area=800, min_price=3_000_000))
+    assert not run(Profile(budget=1_000_000, min_area=500), lots=lots).matched
+    assert run(Profile(budget=4_000_000, min_area=500), lots=lots).matched
+    assert run(Profile(min_area=500), lots=(Lot(area=200), Lot())).matched
+
+
+def test_reserve_council_tags_need_the_reserve_status():
+    home = Profile(home_town=200)
+    assert not run(home, populations=(10,)).matched
+    assert not run(home, populations=(12,)).matched
+    assert run(Profile(home_town=200, combat_reservist=True), populations=(10,)).matched
+
+
+def test_every_source_purpose_belongs_to_a_group(rows):
+    assert {r["KodYeudMichraz"] for r in rows} <= set(codes.PURPOSES)
+    assert codes.purpose_group(12) == 3 and codes.purpose_group(777) == codes.OTHER_GROUP

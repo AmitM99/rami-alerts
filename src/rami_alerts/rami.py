@@ -9,10 +9,11 @@ from typing import Any
 import httpx
 
 from . import codes
-from .models import Lot, Tender
+from .models import Lot, Tender, parse_date
 
 BASE_URL = "https://apps.land.gov.il/MichrazimSite/api"
 DELAY_SECONDS = 1.5
+ATTEMPTS = 3
 
 
 class RamiClient:
@@ -26,15 +27,20 @@ class RamiClient:
         self._last = 0.0
 
     def _request(self, method: str, path: str, **kwargs: Any) -> Any:
-        wait = self._last + self._delay - time.monotonic()
-        if wait > 0:
-            time.sleep(wait)
-        try:
-            response = self._http.request(method, f"{BASE_URL}/{path}", **kwargs)
-            response.raise_for_status()
-            return response.json()
-        finally:
-            self._last = time.monotonic()
+        for attempt in range(1, ATTEMPTS + 1):
+            wait = self._last + self._delay * attempt**2 - time.monotonic()
+            if wait > 0:
+                time.sleep(wait)
+            try:
+                response = self._http.request(method, f"{BASE_URL}/{path}", **kwargs)
+                response.raise_for_status()
+                return response.json()
+            except (httpx.TransportError, httpx.HTTPStatusError) as error:
+                status = getattr(getattr(error, "response", None), "status_code", 500)
+                if attempt == ATTEMPTS or (status < 500 and status != 429):
+                    raise
+            finally:
+                self._last = time.monotonic()
 
     def search(self, population: int | None = None) -> list[dict]:
         body: dict[str, Any] = {"ActiveMichraz": True, "ActiveQuickSearch": False}
@@ -54,7 +60,10 @@ class RamiClient:
         return tags
 
     def details(self, tender_id: int) -> dict:
-        return self._request("GET", "MichrazDetailsApi/Get", params={"michrazID": tender_id})
+        data = self._request("GET", "MichrazDetailsApi/Get", params={"michrazID": tender_id})
+        if not isinstance(data, dict):
+            raise ValueError("unexpected details response")
+        return data
 
     def towns(self) -> dict[int, str]:
         return parse_towns(self._request("GET", "YeshuvimApi/Get"))
@@ -66,6 +75,14 @@ def parse_towns(rows: list[dict]) -> dict[int, str]:
         for row in rows
         if row.get("mtysvSemelYishuv")
     }
+
+
+def _date(value: Any) -> str | None:
+    """Keep only dates that can be read back."""
+    try:
+        return value if parse_date(value) else None
+    except (TypeError, ValueError):
+        return None
 
 
 def parse_row(row: dict, towns: dict[int, str], populations: set[int] = frozenset()) -> Tender:
@@ -80,10 +97,10 @@ def parse_row(row: dict, towns: dict[int, str], populations: set[int] = frozense
         town=towns.get(town_code, ""),
         neighborhood=(row.get("Shchuna") or "").strip(),
         units=row.get("YechidotDiur") or None,
-        published=row.get("PirsumDate"),
-        opens=row.get("PtichaDate"),
-        closes=row.get("SgiraDate"),
-        booklet_updated=row.get("ChoveretUpdateDate"),
+        published=_date(row.get("PirsumDate")),
+        opens=_date(row.get("PtichaDate")),
+        closes=_date(row.get("SgiraDate")),
+        booklet_updated=_date(row.get("ChoveretUpdateDate")),
         has_booklet=bool(row.get("PublishedChoveret")),
         populations=tuple(sorted(populations)),
     )
@@ -102,6 +119,7 @@ def parse_lots(details: dict) -> tuple[Lot, ...]:
             development_cost=_positive(lot.get("HotzaotPituach")),
         )
         for lot in details.get("Tik") or []
+        if isinstance(lot, dict)
     )
 
 

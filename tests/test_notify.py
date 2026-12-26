@@ -54,3 +54,15 @@ def test_delete_user_removes_all_data(db):
     db.mark_sent(7, 1, "new")
     db.delete_user(7)
     assert db.profile(7) is None and not db.was_sent(7, 1, "new")
+
+
+def test_long_reminder_list_is_split_and_fully_marked(client, db):
+    collect(client, db)
+    found = matches(db, Profile(), NOW)[:23]
+    for tender, _ in found:
+        db.save_tender(replace(tender, closes="2026-12-28T12:00:00+02:00"), details_fetched=False)
+    for tender, _ in matches(db, Profile(), NOW):
+        db.mark_sent(7, tender.id, "new")
+    messages = plan(db, 7, Profile(), db.last_change_id(), NOW)
+    assert [len(m.marks) for m in messages] == [10, 10, 3]
+    assert sum(m.text.count("•") for m in messages) == 23
